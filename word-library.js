@@ -204,7 +204,7 @@ const WordLibrary = (() => {
       if (original && (!row || row[0] !== original[0] || row[1] !== original[1])) {
         throw Error('Ordet har ändrats eller tagits bort. Öppna det igen.');
       }
-      if (!Object.hasOwn(local.catalog.kategorier, category) && !(row && category === row[1])) {
+      if (category !== customCategory && !Object.hasOwn(local.catalog.kategorier, category) && !(row && category === row[1])) {
         throw Error('Välj en kategori.');
       }
       if (local.cards.some(([word]) => ix.key(word) === id && id !== was)) {
@@ -242,6 +242,6 @@ const WordLibrary = (() => {
   }
 
   return {load, refresh, normalize, key: word => index.key(word), words: () => state.cards.map(row => row[0]),
-    cards: () => state.cards, categories: () => Object.keys(state.catalog.kategorier),
+    cards: () => state.cards, categories: () => [...new Set([...Object.keys(state.catalog.kategorier), customCategory])],
     exportText, parseText, importText, saveCard, remove, update, storageKey};
 })();
