@@ -49,15 +49,15 @@ const WordLibrary = (() => {
     return {official, key};
   }
 
-  function combine(local, incoming, ix) {
+  function combine(local, incoming, ix, categoryEdits = new Set()) {
     const cards = new Map();
     for (const [word, category] of local) {
       const id = ix.key(word);
-      if (!cards.has(id)) cards.set(id, [word, ix.official.get(id)?.[1] ?? category]);
+      if (!cards.has(id)) cards.set(id, [word, categoryEdits.has(id) ? category : ix.official.get(id)?.[1] ?? category]);
     }
     for (const [word, category] of incoming) {
       const id = ix.key(word);
-      if (!cards.has(id)) cards.set(id, ix.official.get(id) ?? [word, category]);
+      if (!cards.has(id)) cards.set(id, categoryEdits.has(id) ? [word, category] : ix.official.get(id) ?? [word, category]);
     }
     return [...cards.values()];
   }
@@ -123,8 +123,10 @@ const WordLibrary = (() => {
   function change(action) {
     return locked(() => {
       refresh();
-      const {cards, catalog = state.catalog, ix = index, result} = action(state, index);
-      write({catalog, cards}, ix);
+      const {cards, catalog = state.catalog, ix = index, categoryEdits = state.categoryEdits ?? [], result} = action(state, index);
+      const active = new Set(cards.map(([word]) => ix.key(word)));
+      const retainedEdits = [...new Set(categoryEdits.map(ix.key))].filter(id => active.has(id));
+      write({catalog, cards, categoryEdits: retainedEdits}, ix);
       return result;
     });
   }
@@ -134,19 +136,31 @@ const WordLibrary = (() => {
       const known = new Map(local.cards.map(row => [ix.key(row[0]), row]));
       const incoming = items.map(w => known.get(ix.key(w)) ?? [w.trim(), customCategory]);
       const base = replace ? [] : local.cards;
-      const cards = combine(base, incoming, ix);
+      const cards = combine(base, incoming, ix, new Set(local.categoryEdits));
       return {cards, result: cards.length - base.length};
     });
   }
 
-  function edit(original, name) {
+  function saveCard(original, name, category) {
     return change((local, ix) => {
-      const old = ix.key(original), id = ix.key(name);
-      const row = local.cards.find(([word]) => ix.key(word) === old);
-      if (!row) throw Error('Ordet finns inte längre.');
-      if (old !== id && local.cards.some(([word]) => ix.key(word) === id)) throw Error('Ordet finns redan.');
-      const replacement = [name.trim(), ix.official.get(id)?.[1] ?? row[1]];
-      return {cards: local.cards.map(item => item === row ? replacement : item)};
+      if (!isLabel(name)) throw Error('Skriv ett ord.');
+      const id = ix.key(name);
+      const was = original ? ix.key(original[0]) : null;
+      const row = original && local.cards.find(([word]) => ix.key(word) === was);
+      if (original && (!row || row[0] !== original[0] || row[1] !== original[1])) {
+        throw Error('Ordet har ändrats eller tagits bort. Öppna det igen.');
+      }
+      if (!Object.hasOwn(local.catalog.kategorier, category) && !(row && category === row[1])) {
+        throw Error('Välj en kategori.');
+      }
+      if (local.cards.some(([word]) => ix.key(word) === id && id !== was)) {
+        throw Error('Ordet finns redan.');
+      }
+      const replacement = [name.trim(), category];
+      const categoryEdits = new Set(local.categoryEdits);
+      if (!row || row[1] !== category || id !== was) categoryEdits.add(id);
+      const cards = row ? local.cards.map(item => item === row ? replacement : item) : [...local.cards, replacement];
+      return {cards, categoryEdits: [...categoryEdits]};
     });
   }
 
@@ -166,12 +180,14 @@ const WordLibrary = (() => {
     return change((local) => {
       const ix = catalogIndex(catalog, packagedCategories);
       const official = [...ix.official.values()];
-      const base = replace ? [] : combine(local.cards, [], ix);
-      const cards = replace ? official : combine(base, official, ix);
-      return {cards, catalog, ix, result: {added: cards.length - base.length, total: cards.length}};
+      const categoryEdits = new Set(replace ? [] : (local.categoryEdits ?? []).map(ix.key));
+      const base = replace ? [] : combine(local.cards, [], ix, categoryEdits);
+      const cards = replace ? official : combine(base, official, ix, categoryEdits);
+      return {cards, catalog, ix, categoryEdits: [...categoryEdits], result: {added: cards.length - base.length, total: cards.length}};
     });
   }
 
   return {load, refresh, normalize, key: word => index.key(word), words: () => state.cards.map(row => row[0]),
-    importText, edit, remove, update, storageKey};
+    cards: () => state.cards, categories: () => Object.keys(state.catalog.kategorier),
+    importText, saveCard, remove, update, storageKey};
 })();
