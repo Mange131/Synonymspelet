@@ -173,29 +173,26 @@ const WordLibrary = (() => {
     return rows;
   }
 
-  function importText(rows, replace) {
+  function importText(rows, replace, forceCustom = false) {
     return change((local, ix) => {
-      const cards = new Map(replace ? [] : local.cards.map(row => [ix.key(row[0]), row]));
+      const cards = new Map(replace ? [] : local.cards.map(row => [cardKey(ix, ...row), row]));
       const initialCount = cards.size;
       const categoryEdits = new Set(replace ? [] : local.categoryEdits);
       const seen = new Map();
       for (const {word, category, line} of rows) {
-        const id = ix.key(word);
-        if (seen.has(id) && seen.get(id) !== category) {
-          throw Error(`Rad ${line}: ”${word}” har två olika kategorier i filen.`);
+        const id = ix.key(word), official = ix.official.get(id);
+        if (category !== null && category !== customCategory && !Object.hasOwn(local.catalog.kategorier, category)) {
+          throw Error(`Rad ${line}: okänd kategori ”${category}”.`);
         }
-        seen.set(id, category);
-        if (cards.has(id)) continue;
-        const official = ix.official.get(id);
-        if (category === null) {
-          cards.set(id, official ?? [word, customCategory]);
-        } else {
-          if (category !== customCategory && !Object.hasOwn(local.catalog.kategorier, category)) {
-            throw Error(`Rad ${line}: okänd kategori ”${category}”.`);
-          }
-          cards.set(id, [word, category]);
-          if (category !== official?.[1]) categoryEdits.add(id);
+        const target = forceCustom ? customCategory : category ?? official?.[1] ?? customCategory;
+        const slot = cardKey(ix, word, target);
+        if (seen.has(slot) && seen.get(slot) !== target) {
+          throw Error(`Rad ${line}: ”${word}” har två olika ordinarie kategorier i filen.`);
         }
+        seen.set(slot, target);
+        if (cards.has(slot)) continue;
+        cards.set(slot, !forceCustom && category === null && official ? official : [word, target]);
+        if (target !== customCategory && target !== official?.[1]) categoryEdits.add(id);
       }
       return {cards: [...cards.values()], categoryEdits: [...categoryEdits], result: cards.size - initialCount};
     });
