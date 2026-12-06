@@ -123,6 +123,15 @@ function exportWords() {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
+function chooseImportOptions(){
+  return new Promise(resolve=>{
+    const dialog=document.createElement('dialog');
+    dialog.innerHTML='<form method="dialog" class="stack"><h2>Importera ordlista</h2><b>Importmetod</b><label><span><input type="radio" name="mode" value="merge" checked> Komplettera</span></label><label><span><input type="radio" name="mode" value="replace"> Ersätt helt</span></label><b>Kategoritillhörighet</b><label><span><input type="radio" name="category" value="auto" checked> Automatisk kategorisering</span></label><label><span><input type="radio" name="category" value="own"> Placera alla importerade ord i Egna ord</span></label><button class="green" value="import">Importera</button><button value="cancel">Avbryt</button></form>';
+    document.body.append(dialog);
+    dialog.addEventListener('close',()=>{const result=dialog.returnValue==='import'?{replace:dialog.querySelector('[name="mode"]:checked').value==='replace',forceCustom:dialog.querySelector('[name="category"]:checked').value==='own'}:null;dialog.remove();resolve(result)},{once:true});
+    dialog.showModal();
+  });
+}
 async function importWords(file) {
   if (!file) return;
   try {
@@ -138,13 +147,13 @@ async function importWords(file) {
       text = new TextDecoder('windows-1252').decode(bytes);
     }
     const rows = WordLibrary.parseText(text);
-    const mode = prompt('Skriv 1 för Komplettera eller 2 för Ersätt helt.');
-    if (mode !== '1' && mode !== '2') return;
-    if (mode === '2' && !confirm('Ersätta hela den lokala ordlistan med orden i filen?')) return;
-    const added = await WordLibrary.importText(rows, mode === '2');
+    const options = await chooseImportOptions();
+    if (!options) return;
+    if (options.replace && !confirm('Ersätta hela den lokala ordlistan med orden i filen?')) return;
+    const added = await WordLibrary.importText(rows, options.replace, options.forceCustom);
     words = WordLibrary.words();
     if (view === 'words') wordList();
-    alert(mode === '1' ? `${added} nya ord, ${rows.length - added} dubbletter. Totalt ${words.length}.` :
+    alert(!options.replace ? `${added} nya ord, ${rows.length - added} dubbletter. Totalt ${words.length}.` :
       `Ordlistan har ersatts. Totalt ${words.length} ord.`);
   } catch (error) {
     alert('Importen misslyckades. ' + error.message);
