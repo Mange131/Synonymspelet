@@ -49,15 +49,21 @@ const WordLibrary = (() => {
     return {official, key};
   }
 
+  // Custom copies have a separate row identity.
+  const cardKey = (ix, word, category) => JSON.stringify([ix.key(word), category === customCategory]);
+
   function combine(local, incoming, ix, categoryEdits = new Set()) {
     const cards = new Map();
     for (const [word, category] of local) {
       const id = ix.key(word);
-      if (!cards.has(id)) cards.set(id, [word, categoryEdits.has(id) ? category : ix.official.get(id)?.[1] ?? category]);
+      const target = category === customCategory ? category : categoryEdits.has(id) ? category : ix.official.get(id)?.[1] ?? category;
+      const slot = cardKey(ix, word, target);
+      if (!cards.has(slot)) cards.set(slot, [word, target]);
     }
     for (const [word, category] of incoming) {
       const id = ix.key(word);
-      if (!cards.has(id)) cards.set(id, categoryEdits.has(id) ? [word, category] : ix.official.get(id) ?? [word, category]);
+      const slot = cardKey(ix, word, category);
+      if (!cards.has(slot)) cards.set(slot, category === customCategory || categoryEdits.has(id) ? [word, category] : ix.official.get(id) ?? [word, category]);
     }
     return [...cards.values()];
   }
@@ -112,7 +118,7 @@ const WordLibrary = (() => {
         const baseline = new Set(ORIGINAL.map(normalize));
         const retained = new Set(old.map(normalize));
         if (retained.size !== baseline.size || [...retained].some(id => !baseline.has(id))) {
-          cards = combine(old.map(w => [w, customCategory]), [], ix);
+          cards = combine(old.map(w => ix.official.get(ix.key(w)) ?? [w, customCategory]), [], ix);
         }
       }
       write({catalog, cards}, ix);
