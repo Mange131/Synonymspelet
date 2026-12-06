@@ -131,13 +131,67 @@ const WordLibrary = (() => {
     });
   }
 
-  function importText(items, replace) {
+  function exportText() {
+    const sorted = [...state.cards].sort(([a], [b]) => a.localeCompare(b, 'sv'));
+    // Keep exactly one tab delimiter, even for a word pasted with a tab or backslash.
+    return sorted.map(([word, category]) => {
+      const field = word.replace(/\\/gu, '\\\\').replace(/\t/gu, '\\t');
+      return field + '\t' + category;
+    }).join('\r\n');
+  }
+
+  function parseText(text) {
+    const categorized = text.includes('\t');
+    const rows = [];
+    for (const [i, line] of text.replace(/^\uFEFF/u, '').split(/\r\n|\n|\r/u).entries()) {
+      if (!line.trim() && !line.includes('\t')) continue;
+      const fields = line.split('\t');
+      const fail = reason => { throw Error(`Rad ${i + 1}: ${reason}`); };
+      if (categorized && fields.length !== 2) fail('Förväntade ett ord och en kategori med en tabulator emellan.');
+      if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(line)) fail('Otillåtet kontrolltecken.');
+      const field = fields[0].trim();
+      if (!field) fail('Ordet saknas.');
+      let word = field, category = null;
+      if (categorized) {
+        word = field.replace(/\\([\\t])/gu, (_, ch) => ch === 't' ? '\t' : '\\');
+        category = fields[1].trim().normalize('NFC');
+        if (!word.trim() || word !== word.trim()) fail('Ogiltigt ord.');
+        if (!category) fail('Kategorin saknas.');
+        if (category !== customCategory && !Object.hasOwn(state.catalog.kategorier, category)) {
+          fail(`Okänd kategori ”${category}”.`);
+        }
+      }
+      rows.push({word, category, line: i + 1});
+    }
+    if (!rows.length) throw Error('Filen innehåller inga spelkort.');
+    return rows;
+  }
+
+  function importText(rows, replace) {
     return change((local, ix) => {
-      const known = new Map(local.cards.map(row => [ix.key(row[0]), row]));
-      const incoming = items.map(w => known.get(ix.key(w)) ?? [w.trim(), customCategory]);
-      const base = replace ? [] : local.cards;
-      const cards = combine(base, incoming, ix, new Set(local.categoryEdits));
-      return {cards, result: cards.length - base.length};
+      const cards = new Map(replace ? [] : local.cards.map(row => [ix.key(row[0]), row]));
+      const initialCount = cards.size;
+      const categoryEdits = new Set(replace ? [] : local.categoryEdits);
+      const seen = new Map();
+      for (const {word, category, line} of rows) {
+        const id = ix.key(word);
+        if (seen.has(id) && seen.get(id) !== category) {
+          throw Error(`Rad ${line}: ”${word}” har två olika kategorier i filen.`);
+        }
+        seen.set(id, category);
+        if (cards.has(id)) continue;
+        const official = ix.official.get(id);
+        if (category === null) {
+          cards.set(id, official ?? [word, customCategory]);
+        } else {
+          if (category !== customCategory && !Object.hasOwn(local.catalog.kategorier, category)) {
+            throw Error(`Rad ${line}: okänd kategori ”${category}”.`);
+          }
+          cards.set(id, [word, category]);
+          if (category !== official?.[1]) categoryEdits.add(id);
+        }
+      }
+      return {cards: [...cards.values()], categoryEdits: [...categoryEdits], result: cards.size - initialCount};
     });
   }
 
@@ -189,5 +243,5 @@ const WordLibrary = (() => {
 
   return {load, refresh, normalize, key: word => index.key(word), words: () => state.cards.map(row => row[0]),
     cards: () => state.cards, categories: () => Object.keys(state.catalog.kategorier),
-    importText, saveCard, remove, update, storageKey};
+    exportText, parseText, importText, saveCard, remove, update, storageKey};
 })();
