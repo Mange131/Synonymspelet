@@ -112,8 +112,8 @@ $('card-form').addEventListener('submit', async event => {
   } finally { buttons.forEach(b => b.disabled = false); }
 });
 async function deleteWord(i) {
-  const word = words[i];
-  if (confirm('Ta bort ' + word + '?')) await saveListChange(() => WordLibrary.remove(word));
+  const [word, category] = WordLibrary.cards()[i];
+  if (confirm('Ta bort ' + word + ' från ' + category + '?')) await saveListChange(() => WordLibrary.remove(word, category));
 }
 function exportWords() {
   const link = document.createElement('a');
