@@ -225,6 +225,10 @@ const WordLibrary = (() => {
     return change((local, ix) => ({cards: local.cards.filter(([w, cat]) => ix.key(w) !== ix.key(word) || (category !== undefined && cat !== category))}));
   }
 
+  function clearCustom() {
+    return change(local => ({cards: local.cards.filter(([, category]) => category !== customCategory)}));
+  }
+
   async function update(replace) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
@@ -246,5 +250,5 @@ const WordLibrary = (() => {
 
   return {load, refresh, normalize, key: word => index.key(word), words: () => state.cards.map(row => row[0]),
     cards: () => state.cards, categories: () => [...new Set([...Object.keys(state.catalog.kategorier), customCategory])],
-    exportText, parseText, importText, saveCard, remove, update, storageKey};
+    exportText, parseText, importText, saveCard, remove, clearCustom, update, storageKey};
 })();
