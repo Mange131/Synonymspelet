@@ -1,10 +1,10 @@
 # Kategoriserad ordlista för Synonymspelet
 
-**2 038 unika spelkort i 14 kategorier. 422 kort (20,7 %) är riktiga tvåordsuttryck.**
+**2 040 unika spelkort i 14 kategorier. 422 kort (20,7 %) är riktiga tvåordsuttryck.**
 
 Ett uttryck består av exakt två ord som tillsammans beskriver något man kan göra, föreställa sig eller förklara. *Fiska abborre*, *Skotta snö*, *Byta blöja*, *Punkterat däck* och *Hålla masken* räknas. Person- och ortnamn, rollfigurer, lag, titlar, varumärken och jämförbara namn är undantagna. I gränsfall som namngivna drinkar, dansformer och diagnoser har vi räknat försiktigt. Andelen gäller hela ordlistan.
 
-I den förra versionen hade 600 kort två ord. Vid genomgång av de enskilda korten uppfyllde 388 av 2 000 den här definitionen (19,4 %). I den uppdaterade listan består 634 kort av två ord. Av dessa ingår 422 i andelen.
+I den förra versionen hade 600 kort två ord. Vid genomgång av de enskilda korten uppfyllde 388 av 2 000 den här definitionen (19,4 %). I den uppdaterade listan består 636 kort av två ord. Av dessa ingår 422 i andelen.
 
 ## Spelkort per kategori
 
@@ -15,7 +15,7 @@ I den förra versionen hade 600 kort två ord. Vid genomgång av de enskilda kor
 | Musik och underhållning | 141 | 32 |
 | Djur och natur | 162 | 33 |
 | Mat och dryck | 159 | 38 |
-| Sport och fritid | 145 | 36 |
+| Sport och fritid | 147 | 36 |
 | Kropp, vård och sjukdomar | 145 | 33 |
 | Teknik och fordon | 144 | 39 |
 | Yrken och människor | 144 | 32 |
@@ -24,9 +24,19 @@ I den förra versionen hade 600 kort två ord. Vid genomgång av de enskilda kor
 | Högtider och traditioner | 139 | 41 |
 | Barnens värld | 142 | 36 |
 | Vuxenhumor | 133 | 21 |
-| **Totalt** | **2 038** | **422** |
+| **Totalt** | **2 040** | **422** |
 
-## Ändringar sedan listan med 2 000 kort
+## Senaste ändringarna från 2 038 till 2 040 kort
+
+| Idrott | Ändring |
+|---|---|
+| Fotboll | Henrik Larsson tog Rafael Nadals plats i sportkategorin. Lionel Messi och Cristiano Ronaldo fanns redan med. |
+| Ishockey | Henrik Sedin lades till. |
+| Längdskidor | Jonna Sundling lades till. |
+
+Urvalet ger fotboll, hockey och skidor större utrymme för en svensk spelgrupp. Tennis finns fortfarande representerad av Serena Williams och Roger Federer. Alla 422 uttryck kontrollerades mot uppslagen i respektive kategori. De tre tillkommande sportnamnen räknas enbart som spelkort.
+
+## Tidigare ändringar från 2 000 till 2 038 kort
 
 ### Synonymer som nu är egna spelkort
 
