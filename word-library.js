@@ -49,15 +49,21 @@ const WordLibrary = (() => {
     return {official, key};
   }
 
+  // Custom copies have a separate row identity.
+  const cardKey = (ix, word, category) => JSON.stringify([ix.key(word), category === customCategory]);
+
   function combine(local, incoming, ix, categoryEdits = new Set()) {
     const cards = new Map();
     for (const [word, category] of local) {
       const id = ix.key(word);
-      if (!cards.has(id)) cards.set(id, [word, categoryEdits.has(id) ? category : ix.official.get(id)?.[1] ?? category]);
+      const target = category === customCategory ? category : categoryEdits.has(id) ? category : ix.official.get(id)?.[1] ?? category;
+      const slot = cardKey(ix, word, target);
+      if (!cards.has(slot)) cards.set(slot, [word, target]);
     }
     for (const [word, category] of incoming) {
       const id = ix.key(word);
-      if (!cards.has(id)) cards.set(id, categoryEdits.has(id) ? [word, category] : ix.official.get(id) ?? [word, category]);
+      const slot = cardKey(ix, word, category);
+      if (!cards.has(slot)) cards.set(slot, category === customCategory || categoryEdits.has(id) ? [word, category] : ix.official.get(id) ?? [word, category]);
     }
     return [...cards.values()];
   }
@@ -112,7 +118,7 @@ const WordLibrary = (() => {
         const baseline = new Set(ORIGINAL.map(normalize));
         const retained = new Set(old.map(normalize));
         if (retained.size !== baseline.size || [...retained].some(id => !baseline.has(id))) {
-          cards = combine(old.map(w => [w, customCategory]), [], ix);
+          cards = combine(old.map(w => ix.official.get(ix.key(w)) ?? [w, customCategory]), [], ix);
         }
       }
       write({catalog, cards}, ix);
@@ -167,29 +173,26 @@ const WordLibrary = (() => {
     return rows;
   }
 
-  function importText(rows, replace) {
+  function importText(rows, replace, forceCustom = false) {
     return change((local, ix) => {
-      const cards = new Map(replace ? [] : local.cards.map(row => [ix.key(row[0]), row]));
+      const cards = new Map(replace ? [] : local.cards.map(row => [cardKey(ix, ...row), row]));
       const initialCount = cards.size;
       const categoryEdits = new Set(replace ? [] : local.categoryEdits);
       const seen = new Map();
       for (const {word, category, line} of rows) {
-        const id = ix.key(word);
-        if (seen.has(id) && seen.get(id) !== category) {
-          throw Error(`Rad ${line}: ”${word}” har två olika kategorier i filen.`);
+        const id = ix.key(word), official = ix.official.get(id);
+        if (category !== null && category !== customCategory && !Object.hasOwn(local.catalog.kategorier, category)) {
+          throw Error(`Rad ${line}: okänd kategori ”${category}”.`);
         }
-        seen.set(id, category);
-        if (cards.has(id)) continue;
-        const official = ix.official.get(id);
-        if (category === null) {
-          cards.set(id, official ?? [word, customCategory]);
-        } else {
-          if (category !== customCategory && !Object.hasOwn(local.catalog.kategorier, category)) {
-            throw Error(`Rad ${line}: okänd kategori ”${category}”.`);
-          }
-          cards.set(id, [word, category]);
-          if (category !== official?.[1]) categoryEdits.add(id);
+        const target = forceCustom ? customCategory : category ?? official?.[1] ?? customCategory;
+        const slot = cardKey(ix, word, target);
+        if (seen.has(slot) && seen.get(slot) !== target) {
+          throw Error(`Rad ${line}: ”${word}” har två olika ordinarie kategorier i filen.`);
         }
+        seen.set(slot, target);
+        if (cards.has(slot)) continue;
+        cards.set(slot, !forceCustom && category === null && official ? official : [word, target]);
+        if (target !== customCategory && target !== official?.[1]) categoryEdits.add(id);
       }
       return {cards: [...cards.values()], categoryEdits: [...categoryEdits], result: cards.size - initialCount};
     });
@@ -200,14 +203,14 @@ const WordLibrary = (() => {
       if (!isLabel(name)) throw Error('Skriv ett ord.');
       const id = ix.key(name);
       const was = original ? ix.key(original[0]) : null;
-      const row = original && local.cards.find(([word]) => ix.key(word) === was);
+      const row = original && local.cards.find(([word, cat]) => ix.key(word) === was && cat === original[1]);
       if (original && (!row || row[0] !== original[0] || row[1] !== original[1])) {
         throw Error('Ordet har ändrats eller tagits bort. Öppna det igen.');
       }
       if (category !== customCategory && !Object.hasOwn(local.catalog.kategorier, category) && !(row && category === row[1])) {
         throw Error('Välj en kategori.');
       }
-      if (local.cards.some(([word]) => ix.key(word) === id && id !== was)) {
+      if (local.cards.some(item => item !== row && cardKey(ix, ...item) === cardKey(ix, name, category))) {
         throw Error('Ordet finns redan.');
       }
       const replacement = [name.trim(), category];
@@ -218,8 +221,8 @@ const WordLibrary = (() => {
     });
   }
 
-  function remove(word) {
-    return change((local, ix) => ({cards: local.cards.filter(([w]) => ix.key(w) !== ix.key(word))}));
+  function remove(word, category) {
+    return change((local, ix) => ({cards: local.cards.filter(([w, cat]) => ix.key(w) !== ix.key(word) || (category !== undefined && cat !== category))}));
   }
 
   async function update(replace) {
