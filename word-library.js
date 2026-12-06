@@ -206,14 +206,14 @@ const WordLibrary = (() => {
       if (!isLabel(name)) throw Error('Skriv ett ord.');
       const id = ix.key(name);
       const was = original ? ix.key(original[0]) : null;
-      const row = original && local.cards.find(([word]) => ix.key(word) === was);
+      const row = original && local.cards.find(([word, cat]) => ix.key(word) === was && cat === original[1]);
       if (original && (!row || row[0] !== original[0] || row[1] !== original[1])) {
         throw Error('Ordet har ändrats eller tagits bort. Öppna det igen.');
       }
       if (category !== customCategory && !Object.hasOwn(local.catalog.kategorier, category) && !(row && category === row[1])) {
         throw Error('Välj en kategori.');
       }
-      if (local.cards.some(([word]) => ix.key(word) === id && id !== was)) {
+      if (local.cards.some(item => item !== row && cardKey(ix, ...item) === cardKey(ix, name, category))) {
         throw Error('Ordet finns redan.');
       }
       const replacement = [name.trim(), category];
@@ -224,8 +224,8 @@ const WordLibrary = (() => {
     });
   }
 
-  function remove(word) {
-    return change((local, ix) => ({cards: local.cards.filter(([w]) => ix.key(w) !== ix.key(word))}));
+  function remove(word, category) {
+    return change((local, ix) => ({cards: local.cards.filter(([w, cat]) => ix.key(w) !== ix.key(word) || (category !== undefined && cat !== category))}));
   }
 
   async function update(replace) {
