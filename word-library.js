@@ -242,13 +242,26 @@ const WordLibrary = (() => {
       const ix = catalogIndex(catalog, packagedCategories);
       const official = [...ix.official.values()];
       const categoryEdits = new Set(replace ? [] : (local.categoryEdits ?? []).map(ix.key));
-      const base = replace ? [] : combine(local.cards, [], ix, categoryEdits);
+      const retired = new Set((catalog.utgangnaOrd ?? []).map(ix.key));
+      for (const [id, row] of catalogIndex(local.catalog).official) if (!ix.official.has(ix.key(row[0]))) retired.add(ix.key(row[0]));
+      const retained = local.cards.filter(([word, category]) => category === customCategory || !retired.has(ix.key(word)) || ix.official.has(ix.key(word)));
+      const base = replace ? [] : combine(retained, [], ix, categoryEdits);
       const cards = replace ? official : combine(base, official, ix, categoryEdits);
-      return {cards, catalog, ix, categoryEdits: [...categoryEdits], result: {added: cards.length - base.length, total: cards.length}};
+      return {cards, catalog, ix, categoryEdits: [...categoryEdits], result: {added: cards.length - base.length, total: cards.length, removed: replace ? 0 : local.cards.length - retained.length}};
     });
   }
 
-  return {load, refresh, normalize, key: word => index.key(word), words: () => state.cards.map(row => row[0]),
+  function validateBackup(data) {
+    if (!isObject(data)) throw Error('Ogiltig säkerhetskopia.');
+    const ix = catalogIndex(data.catalog, packagedCategories);
+    if (!Array.isArray(data.cards) || data.cards.some(row => !Array.isArray(row) || row.length !== 2 || !row.every(isLabel) || (row[1] !== customCategory && !Object.hasOwn(data.catalog.kategorier,row[1])))) throw Error('Ogiltiga spelkort.');
+    if (new Set(data.cards.map(row=>cardKey(ix,...row))).size !== data.cards.length) throw Error('Dubbletter i säkerhetskopian.');
+    if (data.categoryEdits !== undefined && (!Array.isArray(data.categoryEdits) || !data.categoryEdits.every(isLabel))) throw Error('Ogiltiga kategoriändringar.');
+    return ix;
+  }
+  function backup(){refresh();return JSON.parse(JSON.stringify(state));}
+  function restoreBackup(data){return locked(()=>{const ix=validateBackup(data);write(data,ix);});}
+  return {backup, validateBackup, restoreBackup, load, refresh, normalize, key: word => index.key(word), words: () => state.cards.map(row => row[0]),
     cards: () => state.cards, categories: () => [...new Set([...Object.keys(state.catalog.kategorier), customCategory])],
     exportText, parseText, importText, saveCard, remove, clearCustom, update, storageKey};
 })();
