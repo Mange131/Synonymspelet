@@ -1,4 +1,4 @@
-const CACHE = 'synonym-v112';
+const CACHE = 'synonym-v113';
 const assets = ['./', 'index.html', 'words.js', 'word-library.js', 'ordlistor/kategoriserad.json',
   'manifest.json', 'icon.png', 'icon512.png', 'icon-maskable-512.png'];
 
