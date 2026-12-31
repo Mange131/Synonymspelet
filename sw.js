@@ -1,5 +1,5 @@
-const CACHE = 'synonym-v112';
-const assets = ['./', 'index.html', 'words.js', 'word-library.js', 'ordlistor/kategoriserad.json',
+const CACHE = 'synonym-v113';
+const assets = ['./', 'index.html', 'words.js', 'word-library.js', 'game-counter.js', 'ordlistor/kategoriserad.json',
   'manifest.json', 'icon.png', 'icon512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', event => {
