@@ -1,63 +1,36 @@
-// Shared, opt-in completion count. No names, scores, device identifiers or word lists leave the device.
+// Aggregate completed-game count. No person, device, game-history or persistent reporting ID is sent.
 const GameCounter = (() => {
-  const projectId = "synonymspelet"; // Separate Spark project; no player credentials.
-  const consentKey = 'synonymspelet.counterConsent.v1';
-  const queueKey = 'synonymspelet.counterPending.v1';
-  const validId = id => typeof id === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id);
-  let running = null, controller = null;
+  const projectId = "synonymspelet";
+  // A prior explicit refusal remains respected. Do not retain or transmit the old pending queue.
+  try { localStorage.removeItem('synonymspelet.counterPending.v1'); } catch {}
   const available = () => /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId);
-  const optedIn = () => {
-    try { return available() && localStorage.getItem(consentKey) === 'yes'; } catch { return false; }
-  };
-  function pending() {
-    try { const ids = JSON.parse(localStorage.getItem(queueKey) || '[]'); return Array.isArray(ids) ? [...new Set(ids.filter(validId))] : []; }
-    catch { return []; }
-  }
-  function save(ids) { localStorage.setItem(queueKey, JSON.stringify(ids)); }
-  function setOptIn(yes) {
+  function allowed() {
     try {
-      localStorage.setItem(consentKey, yes ? 'yes' : 'no');
-      if (!yes) { controller?.abort(); localStorage.removeItem(queueKey); }
-      else void flush();
-    } catch {}
+      return available() && navigator.onLine !== false && navigator.globalPrivacyControl !== true
+        && navigator.doNotTrack !== '1' && localStorage.getItem('synonymspelet.counterConsent.v1') !== 'no';
+    } catch { return false; }
   }
   async function send(id) {
-    controller = new AbortController();
-    const timeout = setTimeout(() => controller?.abort(), 8000);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
     try {
       const root = 'projects/' + projectId + '/databases/(default)/documents';
       const endpoint = 'https://firestore.googleapis.com/v1/' + root + ':commit';
       const response = await fetch(endpoint, {method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({writes:[{update:{name:root + '/completedGames/' + id.toLowerCase(), fields:{completed:{booleanValue:true}}}, currentDocument:{exists:false}}]}),
-        credentials:'omit', referrerPolicy:'no-referrer', signal:controller.signal});
-      if (response.ok) return true;
-      if (response.status === 409) {
-        const error = await response.json().catch(() => null);
-        return error?.error?.status === 'ALREADY_EXISTS';
-      }
-      return false;
-    } catch { return false; }
-    finally { clearTimeout(timeout); controller = null; }
+        body: JSON.stringify({writes:[{update:{name:root + '/completedGames/' + id, fields:{completed:{booleanValue:true}}}, currentDocument:{exists:false}}]}),
+        credentials:'omit', referrerPolicy:'no-referrer', keepalive:true, signal:controller.signal});
+      if (response.ok) return;
+      if (response.status === 409) return; // A duplicate marker cannot add a second document.
+    } catch { /* Reporting failure must never interfere with a game. */ }
+    finally { clearTimeout(timeout); }
   }
-  async function drain() {
-    for (const id of pending().slice(0, 30)) {
-      if (!optedIn() || !await send(id)) break;
-      if (optedIn()) save(pending().filter(x => x !== id));
-    }
-  }
-  function flush() {
-    if (!optedIn() || running || navigator.onLine === false) return running || Promise.resolve();
-    running = Promise.resolve().then(() => navigator.locks ? navigator.locks.request(queueKey, drain) : drain())
-      .catch(() => {}).finally(() => { running = null; });
-    return running;
-  }
-  function completed(id) {
-    if (!optedIn() || !validId(id)) return;
+  function completed() {
+    if (!allowed()) return;
     try {
-      save([...new Set([...pending(), id])]);
-      void flush();
+      // Independent ephemeral randomness: never send the local game's statsId.
+      const id = crypto.randomUUID().toLowerCase();
+      void send(id);
     } catch {}
   }
-  window.addEventListener('online', flush);
-  return {available, optedIn, setOptIn, completed, flush};
+  return {completed};
 })();
