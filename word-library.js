@@ -86,6 +86,7 @@ const WordLibrary = (() => {
     const ix = catalogIndex(saved.catalog, packagedCategories);
     if (!Array.isArray(saved.cards) || saved.cards.some(row =>
       !Array.isArray(row) || row.length !== 2 || !row.every(isLabel))) throw Error('Ogiltig lokal ordlista.');
+    if (saved.removedOfficial !== undefined && (!Array.isArray(saved.removedOfficial) || !saved.removedOfficial.every(isLabel))) throw Error('Ogiltiga borttagna grundord.');
     setCurrent(saved, ix);
     return true;
   }
@@ -129,10 +130,10 @@ const WordLibrary = (() => {
   function change(action) {
     return locked(() => {
       refresh();
-      const {cards, catalog = state.catalog, ix = index, categoryEdits = state.categoryEdits ?? [], result} = action(state, index);
+      const {cards, catalog = state.catalog, ix = index, categoryEdits = state.categoryEdits ?? [], removedOfficial = state.removedOfficial ?? [], result} = action(state, index);
       const active = new Set(cards.map(([word]) => ix.key(word)));
       const retainedEdits = [...new Set(categoryEdits.map(ix.key))].filter(id => active.has(id));
-      write({catalog, cards, categoryEdits: retainedEdits}, ix);
+      write({catalog, cards, categoryEdits: retainedEdits, removedOfficial: [...new Set(removedOfficial.map(ix.key))]}, ix);
       return result;
     });
   }
@@ -178,6 +179,7 @@ const WordLibrary = (() => {
       const cards = new Map(replace ? [] : local.cards.map(row => [cardKey(ix, ...row), row]));
       const initialCount = cards.size;
       const categoryEdits = new Set(replace ? [] : local.categoryEdits);
+      const removedOfficial = new Set(replace ? [] : (local.removedOfficial ?? []).map(ix.key));
       const seen = new Map();
       for (const {word, category, line} of rows) {
         const id = ix.key(word), official = ix.official.get(id);
@@ -190,11 +192,12 @@ const WordLibrary = (() => {
           throw Error(`Rad ${line}: ”${word}” har två olika ordinarie kategorier i filen.`);
         }
         seen.set(slot, target);
+        if (target !== customCategory) removedOfficial.delete(id);
         if (cards.has(slot)) continue;
         cards.set(slot, !forceCustom && category === null && official ? official : [word, target]);
         if (target !== customCategory && target !== official?.[1]) categoryEdits.add(id);
       }
-      return {cards: [...cards.values()], categoryEdits: [...categoryEdits], result: cards.size - initialCount};
+      return {cards: [...cards.values()], categoryEdits: [...categoryEdits], removedOfficial: [...removedOfficial], result: cards.size - initialCount};
     });
   }
 
@@ -217,12 +220,20 @@ const WordLibrary = (() => {
       const categoryEdits = new Set(local.categoryEdits);
       if (!row || row[1] !== category || id !== was) categoryEdits.add(id);
       const cards = row ? local.cards.map(item => item === row ? replacement : item) : [...local.cards, replacement];
-      return {cards, categoryEdits: [...categoryEdits]};
+      const removedOfficial = new Set((local.removedOfficial ?? []).map(ix.key));
+      if (category !== customCategory) removedOfficial.delete(id);
+      return {cards, categoryEdits: [...categoryEdits], removedOfficial: [...removedOfficial]};
     });
   }
 
   function remove(word, category) {
-    return change((local, ix) => ({cards: local.cards.filter(([w, cat]) => ix.key(w) !== ix.key(word) || (category !== undefined && cat !== category))}));
+    return change((local, ix) => {
+      const id = ix.key(word);
+      const matches = ([w, cat]) => ix.key(w) === id && (category === undefined || cat === category);
+      const removedOfficial = new Set((local.removedOfficial ?? []).map(ix.key));
+      if (ix.official.has(id) && local.cards.some(row => matches(row) && row[1] !== customCategory)) removedOfficial.add(id);
+      return {cards: local.cards.filter(row => !matches(row)), removedOfficial: [...removedOfficial]};
+    });
   }
 
   function clearCustom() {
@@ -240,14 +251,15 @@ const WordLibrary = (() => {
     } finally { clearTimeout(timeout); }
     return change((local) => {
       const ix = catalogIndex(catalog, packagedCategories);
-      const official = [...ix.official.values()];
+      const removedOfficial = new Set(replace ? [] : (local.removedOfficial ?? []).map(ix.key));
+      const official = [...ix.official.values()].filter(([word]) => !removedOfficial.has(ix.key(word)));
       const categoryEdits = new Set(replace ? [] : (local.categoryEdits ?? []).map(ix.key));
       const retired = new Set((catalog.utgangnaOrd ?? []).map(ix.key));
       for (const [id, row] of catalogIndex(local.catalog).official) if (!ix.official.has(ix.key(row[0]))) retired.add(ix.key(row[0]));
-      const retained = local.cards.filter(([word, category]) => category === customCategory || !retired.has(ix.key(word)) || ix.official.has(ix.key(word)));
+      const retained = local.cards.filter(([word, category]) => category === customCategory || (!removedOfficial.has(ix.key(word)) && (!retired.has(ix.key(word)) || ix.official.has(ix.key(word)))));
       const base = replace ? [] : combine(retained, [], ix, categoryEdits);
       const cards = replace ? official : combine(base, official, ix, categoryEdits);
-      return {cards, catalog, ix, categoryEdits: [...categoryEdits], result: {added: cards.length - base.length, total: cards.length, removed: replace ? 0 : local.cards.length - retained.length}};
+      return {cards, catalog, ix, categoryEdits: [...categoryEdits], removedOfficial: [...removedOfficial], result: {added: cards.length - base.length, total: cards.length, removed: replace ? 0 : local.cards.length - retained.length}};
     });
   }
 
@@ -257,6 +269,7 @@ const WordLibrary = (() => {
     if (!Array.isArray(data.cards) || data.cards.some(row => !Array.isArray(row) || row.length !== 2 || !row.every(isLabel) || (row[1] !== customCategory && !Object.hasOwn(data.catalog.kategorier,row[1])))) throw Error('Ogiltiga spelkort.');
     if (new Set(data.cards.map(row=>cardKey(ix,...row))).size !== data.cards.length) throw Error('Dubbletter i säkerhetskopian.');
     if (data.categoryEdits !== undefined && (!Array.isArray(data.categoryEdits) || !data.categoryEdits.every(isLabel))) throw Error('Ogiltiga kategoriändringar.');
+    if (data.removedOfficial !== undefined && (!Array.isArray(data.removedOfficial) || !data.removedOfficial.every(isLabel))) throw Error('Ogiltiga borttagna grundord.');
     return ix;
   }
   function backup(){refresh();return JSON.parse(JSON.stringify(state));}
