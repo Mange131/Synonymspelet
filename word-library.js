@@ -236,6 +236,18 @@ const WordLibrary = (() => {
     });
   }
 
+  function removeMany(targets) {
+    return change((local, ix) => {
+      const targetKey=(w,c)=>JSON.stringify([ix.key(w),c]);
+      const keys = new Set(targets.map(([w,c]) => targetKey(w,c)));
+      const removedOfficial = new Set((local.removedOfficial ?? []).map(ix.key));
+      for (const [w,c] of local.cards) {
+        if(keys.has(targetKey(w,c)) && c!==customCategory && ix.official.has(ix.key(w))) removedOfficial.add(ix.key(w));
+      }
+      return {cards:local.cards.filter(([w,c])=>!keys.has(targetKey(w,c))),removedOfficial:[...removedOfficial]};
+    });
+  }
+
   function clearCustom() {
     return change(local => ({cards: local.cards.filter(([, category]) => category !== customCategory)}));
   }
@@ -276,5 +288,5 @@ const WordLibrary = (() => {
   function restoreBackup(data){return locked(()=>{const ix=validateBackup(data);write(data,ix);});}
   return {backup, validateBackup, restoreBackup, load, refresh, normalize, key: word => index.key(word), words: () => state.cards.map(row => row[0]),
     cards: () => state.cards, categories: () => [...new Set([...Object.keys(state.catalog.kategorier), customCategory])],
-    exportText, parseText, importText, saveCard, remove, clearCustom, update, storageKey};
+    exportText, parseText, importText, saveCard, remove, removeMany, clearCustom, update, storageKey};
 })();
