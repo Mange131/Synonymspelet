@@ -171,10 +171,15 @@ function updateReviewedCard(original, replacement){
   }
   persist();render()
 }
-function saveReviewedProposal(row,original,replacement){
-  const base=row?[row.word,row.category]:original;
-  const previous=pendingReports().find(r=>r.id===wordReportId(base[0],base[1]));
-  return queueWordReport({word:base[0],category:base[1],action:replacement?'change':'remove',ready:false,replacement:replacement?.[0]??null,replacementCategory:replacement?.[1]??null,reason:previous?.reason||''})
+function saveLocalProposal(row,original,replacement){
+  const rows=pendingReports(),starting=row?[row.word,row.category]:original;
+  const chain=rows.find(r=>r.localApplied&&r.localWord&&WordLibrary.key(r.localWord)===WordLibrary.key(original[0])&&r.localCategory===original[1]);
+  const base=chain?[chain.word,chain.category]:starting;
+  const previous=chain||rows.find(r=>r.id===wordReportId(base[0],base[1]));
+  if(replacement&&base[0]===replacement[0]&&base[1]===replacement[1]&&previous?.localApplied){
+    return storeReportList(rows.filter(r=>r.id!==previous.id));
+  }
+  return queueWordReport({word:base[0],category:base[1],action:replacement?'change':'remove',ready:false,replacement:replacement?.[0]??null,replacementCategory:replacement?.[1]??null,reason:previous?.reason||'',localApplied:true,localWord:replacement?.[0]??null,localCategory:replacement?.[1]??null})
 }
 async function deleteReviewedWord(i,button){
   if(view!=='game'||g?.phase!=='result')return;
@@ -183,7 +188,7 @@ async function deleteReviewedWord(i,button){
   const original=WordLibrary.cards()[idx].slice();
   if(!confirm('Ta bort '+original[0]+' ur din ordlista? Ett oskickat förslag sparas i rapportlistan. Omgångens poäng påverkas inte.'))return;
   button.disabled=true;
-  try{await WordLibrary.remove(...original);words=WordLibrary.words();saveReviewedProposal(row,original,null);updateReviewedCard(original,null)}
+  try{await WordLibrary.remove(...original);words=WordLibrary.words();saveLocalProposal(row,original,null);updateReviewedCard(original,null)}
   catch(error){alert('Ordet kunde inte tas bort: '+error.message);button.disabled=false}
 }
 function regularCategories(){return WordLibrary.categories().filter(c=>!['Vuxenhumor','Egna ord'].includes(c))}
@@ -363,7 +368,8 @@ $('card-form').addEventListener('submit', async event => {
         save('usedWords', [...used]);
       }
     }
-    if(reviewed){if(original&&(original[0]!==name||original[1]!==category))saveReviewedProposal(row,original,[name,category]);updateReviewedCard(original,[name,category])}else if(view==='words')wordList();
+    if(original&&(original[0]!==name||original[1]!==category))saveLocalProposal(row,original,[name,category]);
+    if(reviewed)updateReviewedCard(original,[name,category]);else if(view==='words')wordList();
     $('word-editor').close();
   } catch (error) {
     $('card-error').textContent = error.message;
@@ -371,10 +377,9 @@ $('card-form').addEventListener('submit', async event => {
   } finally { buttons.forEach(b => b.disabled = false); }
 });
 async function deleteWord(i) {
-  const [word, category] = WordLibrary.cards()[i];
-  const choice = await chooseWordRemoval(word, category);
-  if (!choice) return;
-  if (await saveListChange(() => WordLibrary.remove(word, category)) && choice.report) openWordReport(word, choice.reason, category,'remove');
+  const original=WordLibrary.cards()[i]?.slice();if(!original)return;
+  if(!confirm('Ta bort '+original[0]+' ur din ordlista? Ett oskickat förslag sparas i rapportlistan.'))return;
+  if(await saveListChange(()=>WordLibrary.remove(...original)))saveLocalProposal(null,original,null);
 }
 async function clearCustomWords() {
   const count = WordLibrary.cards().filter(([, category]) => category === 'Egna ord').length;
@@ -402,19 +407,6 @@ function renderBugReport(){
   };
 }
 
-function chooseWordRemoval(word,category){
-  return new Promise(resolve=>{
-    const d=document.createElement('dialog');
-    d.setAttribute('aria-labelledby','remove-word-title');
-    d.innerHTML='<form method="dialog" class="stack"><h2 id="remove-word-title">Ta bort spelord</h2><p data-info></p><label>Kommentar (valfritt vid rapportering)<textarea name="reason" autocomplete="off" autocorrect="off" spellcheck="false" writingsuggestions="false" rows="3" maxlength="1000"></textarea></label><p class="muted">Ta bort och rapportera sparar ordet i rapportlistan för senare utskick.</p><button value="remove" class="red">Ta bort</button><button value="report" class="red">Ta bort och rapportera</button><button value="cancel" autofocus>Avbryt</button></form>';
-    d.querySelector('[data-info]').textContent='Ta bort '+word+' från '+category+'?';
-    d.addEventListener('close',()=>{
-      const result=['remove','report'].includes(d.returnValue)?{report:d.returnValue==='report',reason:d.querySelector('[name=reason]').value.trim()}:null;
-      d.remove();resolve(result);
-    },{once:true});
-    document.body.appendChild(d);openAppDialog(d);
-  });
-}
 const reportQueueKey='synonymspelet.wordReports.v1';
 function pendingReports(){
   const raw=read(reportQueueKey,[]),rows=Array.isArray(raw)?raw:[],legacy=read('unknownWords',[]);
@@ -501,9 +493,11 @@ function renderReportQueue(){
     const list=d.querySelector('[data-list]'),body=d.querySelector('[data-body]'),draft=d.querySelector('[data-draft]'),clear=d.querySelector('[data-clear]'),hint=d.querySelector('[data-hint]'), controls=d.querySelector('[data-selection]'),action=d.querySelector('[data-action]'),apply=d.querySelector('[data-apply]');
     body.value=reportText(ready);list.className='list';
     list.innerHTML=rows.length?rows.map((r,i)=>{
-      const title=r.kind==='bug'?'Felrapport':r.word;
-      const subtitle=r.kind==='bug'?r.description:r.action==='unknown'?'Okänt ord – ej granskat':r.action==='remove'?(readyReport(r)?'Rapport: ta bort':'Förslag: ta bort'):r.action==='change'?(readyReport(r)?'Rapport: ändra till ':'Förslag: ändra till ')+r.replacement:(readyReport(r)?'Rapport: granska':'Förslag: granska');
-      return '<div class="entry report-entry"><label><input type="checkbox" data-select="'+i+'" '+(selected.has(r.id)?'checked':'')+' aria-label="'+esc(title)+'"><span><b>'+esc(title)+'</b><small>'+esc(subtitle)+'</small>'+(r.category?'<small class="muted">'+esc(r.category)+'</small>':'')+'</span></label><div class="report-row-actions"><button data-edit="'+i+'">Redigera</button><button data-row-remove="'+i+'">Ta bort</button></div></div>'
+      const renamed=r.action==='change'&&!!r.replacement;
+      const title=r.kind==='bug'?'Felrapport':renamed?r.replacement:r.word;
+      const subtitle=r.kind==='bug'?r.description:r.action==='unknown'?'Okänt ord – ej granskat':r.action==='remove'?(readyReport(r)?'Rapport: ta bort':'Förslag: ta bort'):renamed?'Original: '+r.word+(r.category&&r.category!==r.replacementCategory?' · '+r.category:''):(readyReport(r)?'Rapport: granska':'Förslag: granska');
+      const category=renamed?r.replacementCategory||r.category:r.category;
+      return '<div class="entry report-entry"><label><input type="checkbox" data-select="'+i+'" '+(selected.has(r.id)?'checked':'')+' aria-label="'+esc(title)+'"><span><b>'+esc(title)+'</b><small>'+esc(subtitle)+'</small>'+(renamed?'<small class="muted">'+(readyReport(r)?'Klar att skicka':'Ej rapporterad')+'</small>':'')+(category?'<small class="muted">'+esc(category)+'</small>':'')+'</span></label><div class="report-row-actions"><button data-edit="'+i+'">Redigera</button><button data-row-remove="'+i+'">Ta bort</button></div></div>'
     }).join(''):'<p>Inga sparade rapporter.</p>';
     function sync(){
       const picked=rows.filter(r=>selected.has(r.id)),n=picked.length,wordsOnly=n&&picked.every(r=>r.kind!=='bug');
@@ -535,7 +529,9 @@ function renderReportQueue(){
       if(operation!=='delete'&&operation!=='delete-report')return;
       const targets=[];
       for(const r of picked){
-        const copies=WordLibrary.cards().filter(([w,c])=>WordLibrary.key(w)===WordLibrary.key(r.word)&&(r.category==null||r.category===c));
+        const targetWord=r.localApplied?r.localWord:r.word,targetCategory=r.localApplied?r.localCategory:r.category;
+        if(!targetWord)continue;
+        const copies=WordLibrary.cards().filter(([w,c])=>WordLibrary.key(w)===WordLibrary.key(targetWord)&&(targetCategory==null||targetCategory===c));
         if(copies.length>1){alert('Ordet '+r.word+' finns i flera kategorier. Ta bort rätt variant från ordlistan först.');return}
         if(copies.length)targets.push(copies[0])
       }
@@ -543,7 +539,7 @@ function renderReportQueue(){
       if(!confirm('Ta bort '+targets.length+' ord ur din egen ordlista'+(report?' och spara '+picked.length+' borttagningsrapporter?':' utan att rapportera?')+' Spelpoängen påverkas inte.'))return;
       apply.disabled=true;
       const original=pendingReports();
-      const next=report?original.map(r=>selected.has(r.id)?{...r,action:'remove',ready:true,replacement:null,replacementCategory:null}:r):original.filter(r=>!selected.has(r.id));
+      const next=report?original.map(r=>selected.has(r.id)?{...r,action:'remove',ready:true,replacement:null,replacementCategory:null,localApplied:true,localWord:null,localCategory:null}:r):original.filter(r=>!selected.has(r.id));
       if(!storeList(next)){sync();return}
       try{await WordLibrary.removeMany(targets);words=WordLibrary.words();selected.clear();draw()}
       catch(error){storeList(original);alert('Ordlistan kunde inte ändras: '+error.message);sync()}
@@ -744,7 +740,7 @@ function aboutGame(){
   document.body.appendChild(d);openAppDialog(d);
 }
 function updateHistory(){
-  infoDialog('<h2>Uppdateringslogg</h2><h3>Version 1.1.10</h3><ul><li>Säkerhetskopiering, återställning, felrapportering och rapportlistan har egna sidor i stället för popupfönster. Manuellt utskick tillåts även om ett spel finns sparat. Rapportlistan har vyerna Ej rapporterade och Skickade; skickade rapporter sparas i lokal historik.</li></ul><hr><h3>Version 1.1.9</h3><ul><li>Textfälten begär tangentbord utan automatiska rättningar och skrivförslag.</li><li>Okända ord, ord- och felrapporter samlas i en redigerbar rapportlista. Markera flera ord för gemensam åtgärd. Redigera eller ta bort direkt efter omgången; rapportförslagen sparas till senare. Inga mejl öppnas medan spelet pågår.</li></ul><hr><h3>Version 1.1.8</h3><ul><li>Hela spelvyn ryms utan scrollning och Meny/Paus hålls synlig.</li><li>Mellan orden visas Byt plats. Tryck på ordytan efter platsbytet för att visa nästa ord.</li><li>Resultatet visar alla ord i omgången med poängutfall och möjlighet att redigera ordlistan direkt.</li><li>Ordrapporter sparas separat och kan skickas samlat efter spelet eller från Ordlista.</li></ul><hr><h3>Version 1.1.7</h3><ul><li>Sista ordet visas även när tiden har gått ut, fram till att omgångens resultat bekräftas.</li></ul><hr><h3>Version 1.1.6</h3><ul><li>Telefonens och surfplattans bakåtknapp går tillbaka inom spelet och stänger öppna dialogrutor.</li><li>Spara lag i Lag-menyn och välj dem när ett nytt spel startas.</li><li>Pågående spel kan fortsättas utan att poäng eller tid går förlorade vid navigering.</li></ul><hr><h3>Version 1.1.5</h3><ul><li>Spelräkning beskrivs med en kort integritetstext i Om spelet. Ingen spårningsidentifierare eller lagrad rapportkö används.</li></ul><hr><h3>Version 1.1.4</h3><ul><li>Om spelet samlar versionsinformation, uppdateringslogg och integritet. Spelräkningens frivilliga val flyttat dit.</li><li>Ordlista har flyttats till Inställningar. Uppdatering och hjälp finns direkt i ordlistan.</li></ul><hr><h3>Version 1.1.3</h3><ul><li>Ord som du själv tar bort kommer inte tillbaka när du kompletterar ordlistan.</li><li>Frivillig anonym räkning av avslutade spel.</li><li>Ta bort och rapportera ett spelord i samma steg.</li></ul><hr><h3>Version 1.1.2</h3><ul><li>Större appikon på Android, med mörkblå bakgrund hela vägen ut.</li></ul><hr><h3>Version 1.1.1</h3><ul><li>Ny appikon.</li></ul><hr><h3>Version 1.1.0</h3><p class="muted">15 december 2026</p><ul><li>Lagstatistik, inbördes möten och kategoristatistik.</li><li>Spelhistorik och säkerhetskopiering av statistik.</li><li>Ladda om-knapp vid versionsnumret.</li></ul><hr><h3>Version 1.0.2</h3><p class="muted">15 december 2026</p><ul><li>Uppdateringslogg under Inställningar.</li><li>Hjälpknapp vid Uppdatera ordlistan.</li></ul><hr><h3>Version 1.0.1</h3><p class="muted">15 december 2026</p><ul><li>Namngivna säkerhetskopior och återställning av ordlista, ordminne, lagnamn och spelinställningar.</li><li>Överföring mellan enheter och spelsällskap.</li><li>Komplettering tar även bort utgångna grundord.</li><li>Rapportering av spelord via e-post.</li><li>Uppdaterade hjälptexter.</li></ul><hr><h3>Version 1.0.0</h3><p class="muted">Första officiella versionen</p><ul><li>Klassiskt spel, kategorispel och Egna ord.</li><li>Poängspel och tidsspel för 2–6 lag.</li><li>Barnanpassning och barnlag.</li><li>Ordminne, ordlistehantering och TXT-import/export.</li><li>Offlinefunktion och felrapportering.</li></ul>');
+  infoDialog('<h2>Uppdateringslogg</h2><h3>Version 1.1.10</h3><ul><li>Säkerhetskopiering, återställning, felrapportering och rapportlistan har egna sidor i stället för popupfönster. Manuellt utskick tillåts även om ett spel finns sparat. Rapportlistan har vyerna Ej rapporterade och Skickade; skickade rapporter sparas i lokal historik. Ändringar och borttagningar direkt i ordlistan sparas som oskickade förslag.</li></ul><hr><h3>Version 1.1.9</h3><ul><li>Textfälten begär tangentbord utan automatiska rättningar och skrivförslag.</li><li>Okända ord, ord- och felrapporter samlas i en redigerbar rapportlista. Markera flera ord för gemensam åtgärd. Redigera eller ta bort direkt efter omgången; rapportförslagen sparas till senare. Inga mejl öppnas medan spelet pågår.</li></ul><hr><h3>Version 1.1.8</h3><ul><li>Hela spelvyn ryms utan scrollning och Meny/Paus hålls synlig.</li><li>Mellan orden visas Byt plats. Tryck på ordytan efter platsbytet för att visa nästa ord.</li><li>Resultatet visar alla ord i omgången med poängutfall och möjlighet att redigera ordlistan direkt.</li><li>Ordrapporter sparas separat och kan skickas samlat efter spelet eller från Ordlista.</li></ul><hr><h3>Version 1.1.7</h3><ul><li>Sista ordet visas även när tiden har gått ut, fram till att omgångens resultat bekräftas.</li></ul><hr><h3>Version 1.1.6</h3><ul><li>Telefonens och surfplattans bakåtknapp går tillbaka inom spelet och stänger öppna dialogrutor.</li><li>Spara lag i Lag-menyn och välj dem när ett nytt spel startas.</li><li>Pågående spel kan fortsättas utan att poäng eller tid går förlorade vid navigering.</li></ul><hr><h3>Version 1.1.5</h3><ul><li>Spelräkning beskrivs med en kort integritetstext i Om spelet. Ingen spårningsidentifierare eller lagrad rapportkö används.</li></ul><hr><h3>Version 1.1.4</h3><ul><li>Om spelet samlar versionsinformation, uppdateringslogg och integritet. Spelräkningens frivilliga val flyttat dit.</li><li>Ordlista har flyttats till Inställningar. Uppdatering och hjälp finns direkt i ordlistan.</li></ul><hr><h3>Version 1.1.3</h3><ul><li>Ord som du själv tar bort kommer inte tillbaka när du kompletterar ordlistan.</li><li>Frivillig anonym räkning av avslutade spel.</li><li>Ta bort och rapportera ett spelord i samma steg.</li></ul><hr><h3>Version 1.1.2</h3><ul><li>Större appikon på Android, med mörkblå bakgrund hela vägen ut.</li></ul><hr><h3>Version 1.1.1</h3><ul><li>Ny appikon.</li></ul><hr><h3>Version 1.1.0</h3><p class="muted">15 december 2026</p><ul><li>Lagstatistik, inbördes möten och kategoristatistik.</li><li>Spelhistorik och säkerhetskopiering av statistik.</li><li>Ladda om-knapp vid versionsnumret.</li></ul><hr><h3>Version 1.0.2</h3><p class="muted">15 december 2026</p><ul><li>Uppdateringslogg under Inställningar.</li><li>Hjälpknapp vid Uppdatera ordlistan.</li></ul><hr><h3>Version 1.0.1</h3><p class="muted">15 december 2026</p><ul><li>Namngivna säkerhetskopior och återställning av ordlista, ordminne, lagnamn och spelinställningar.</li><li>Överföring mellan enheter och spelsällskap.</li><li>Komplettering tar även bort utgångna grundord.</li><li>Rapportering av spelord via e-post.</li><li>Uppdaterade hjälptexter.</li></ul><hr><h3>Version 1.0.0</h3><p class="muted">Första officiella versionen</p><ul><li>Klassiskt spel, kategorispel och Egna ord.</li><li>Poängspel och tidsspel för 2–6 lag.</li><li>Barnanpassning och barnlag.</li><li>Ordminne, ordlistehantering och TXT-import/export.</li><li>Offlinefunktion och felrapportering.</li></ul>');
 }
 function openWordUpdate() {
   updateDialog.innerHTML = `<div class="stack"><h2>Uppdatera ordlistan</h2>
