@@ -486,10 +486,12 @@ function renderReportQueue(){
       d.innerHTML='<div class="stack"><h1>Rapportlista</h1>'+tabs(rows.length,archive.length)+'<p class="muted">Rapporter som du markerat som skickade.</p><div data-sent-list></div><button data-close>Tillbaka</button></div>';
       const list=d.querySelector('[data-sent-list]');
       list.innerHTML=archive.length?archive.map(({sentAt,report:r})=>{
-        const title=r.kind==='bug'?'Felrapport':r.word;
-        const description=r.kind==='bug'?r.description:r.action==='remove'?'Ta bort ordet':r.action==='change'?'Ändra till '+r.replacement+(r.replacementCategory?' · '+r.replacementCategory:''):'Granska ordet';
+        const renamed=r.action==='change'&&!!r.replacement;
+        const title=r.kind==='bug'?'Felrapport':renamed?r.replacement:r.word;
+        const description=r.kind==='bug'?r.description:r.action==='remove'?'Ta bort ordet':renamed?'Original: '+r.word+(r.category&&r.category!==r.replacementCategory?' · '+r.category:''):'Granska ordet';
+        const category=renamed?r.replacementCategory||r.category:r.category;
         const date=new Date(sentAt).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'});
-        return '<article class="entry report-sent-entry"><span><b>'+esc(title)+'</b><small>'+esc(description)+'</small>'+(r.category?'<small class="muted">'+esc(r.category)+'</small>':'')+(r.reason?'<small>Kommentar: '+esc(r.reason)+'</small>':'')+(r.kind==='bug'&&r.steps?'<small>Vad hände: '+esc(r.steps)+'</small>':'')+'<small class="muted">Markerad som skickad '+esc(date)+'</small></span></article>'
+        return '<article class="entry report-sent-entry"><span><b>'+esc(title)+'</b><small>'+esc(description)+'</small>'+(category?'<small class="muted">'+esc(category)+'</small>':'')+(r.reason?'<small>Kommentar: '+esc(r.reason)+'</small>':'')+(r.kind==='bug'&&r.steps?'<small>Vad hände: '+esc(r.steps)+'</small>':'')+'<small class="muted">Markerad som skickad '+esc(date)+'</small></span></article>'
       }).join(''):'<p>Inga skickade rapporter ännu.</p>';
       bindTabs();d.querySelector('[data-close]').onclick=()=>goBack('settings');return
     }
