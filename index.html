@@ -41,7 +41,7 @@ html.round-result #app>.row{flex-shrink:0;flex-wrap:nowrap}
 .round-review-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #39465a}
 .round-review-row:last-child{border-bottom:0}.round-review-row strong{display:block;overflow-wrap:anywhere}.round-review-row small{display:block;font-size:13px}.round-review-row button{font-size:14px;min-height:40px;padding:5px 9px}
 .round-review-status.right{color:#86efac}.round-review-status.pass{color:#fca5a5}.round-review-status.neutral{color:#cbd5e1}.result-panel .result-heading{font-size:clamp(20px,4vw,30px)}
-#card-form #review-tools[hidden],.report-queue [hidden]{display:none}.review-actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.report-queue{width:min(36rem,94vw);max-height:92dvh;overflow:auto}.report-queue .report-entry{display:flex;gap:6px;padding:8px 5px}.report-entry label{display:flex;flex:1;align-items:center;gap:8px;min-width:0;cursor:pointer}.report-entry button{font-size:14px;min-height:36px;padding:5px 8px;flex-shrink:0}.report-queue [data-report-changes]{grid-column:1/-1;width:100%}.report-entry input[type=checkbox]{width:22px;height:22px;flex-shrink:0;accent-color:#7dd3fc}.report-queue [data-selection]{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px}.report-queue [data-selection][hidden]{display:none}.report-queue [data-action]{width:100%;min-width:0}.report-queue [data-n]{display:inline}.report-queue [data-draft]{width:100%}.report-queue p{margin:2px 0}@media(max-width:420px){.review-actions{display:grid;gap:4px}.review-actions button{min-height:34px}.report-queue{font-size:16px}}
+#card-form #review-tools[hidden],.report-queue [hidden]{display:none}.review-actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.report-queue{width:min(36rem,94vw);max-height:92dvh;overflow:auto}.report-queue .report-entry{display:flex;gap:6px;padding:8px 5px}.report-row-actions{display:flex;gap:4px;flex-shrink:0}@media(max-width:420px){.report-row-actions{display:grid}}.report-entry label{display:flex;flex:1;align-items:center;gap:8px;min-width:0;cursor:pointer}.report-entry button{font-size:14px;min-height:36px;padding:5px 8px;flex-shrink:0}.report-queue [data-report-changes]{grid-column:1/-1;width:100%}.report-entry input[type=checkbox]{width:22px;height:22px;flex-shrink:0;accent-color:#7dd3fc}.report-queue [data-selection]{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px}.report-queue [data-selection][hidden]{display:none}.report-queue [data-action]{width:100%;min-width:0}.report-queue [data-n]{display:inline}.report-queue [data-draft]{width:100%}.report-queue p{margin:2px 0}@media(max-width:420px){.review-actions{display:grid;gap:4px}.review-actions button{min-height:34px}.report-queue{font-size:16px}}
 @media(max-height:500px){html.round-result #app>.row button{min-height:34px;padding:4px 8px;font-size:14px}.result-panel{gap:4px}.result-panel h2{font-size:19px}.result-panel .result-tally>div{padding:3px}.result-panel .result-tally b{font-size:17px}.result-panel .small,.result-panel>.green{min-height:36px;padding:5px}}
 @media(max-width:420px){.result-tally>div{font-size:12px}}
 </style></head><body><main id="app"></main><dialog id="menu"></dialog>
@@ -52,7 +52,7 @@ html.round-result #app>.row{flex-shrink:0;flex-wrap:nowrap}
     <label>Kategori<select id="card-category"></select></label>
     <div id="card-error" role="alert" hidden></div>
     <div class="row"><button type="submit" class="green">Spara</button>
-    <button type="button" onclick="$('word-editor').close()">Avbryt</button></div><div id="review-tools" class="stack" hidden><label>Kommentar (valfritt vid rapportering)<textarea id="review-reason" autocomplete="off" autocorrect="off" spellcheck="false" writingsuggestions="false" rows="2" maxlength="1000"></textarea></label><button id="review-save-report" type="submit">Spara och rapportera</button><button type="button" class="red" onclick="deleteReviewedWord(false)">Ta bort ord</button><button type="button" class="red" onclick="deleteReviewedWord(true)">Ta bort och rapportera</button><small class="muted">Rapporten sparas för senare utskick. Ändringen gäller din egen ordlista.</small></div>
+    <button type="button" onclick="$('word-editor').close()">Avbryt</button></div>
   </form>
 </dialog><script src="words.js"></script><script src="word-library.js"></script><script src="game-counter.js"></script><script>
 const $=id=>document.getElementById(id), app=$('app'), menu=$('menu');const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));let words=[],cfg=read('cfg',{n:2,names:['Lag 1','Lag 2','Lag 3','Lag 4'],seconds:60,mode:'points',goal:20,minutes:20,wake:true}),g=read('game',null),view='home',wake=null,audio=null,last=0,paused=false;const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const key=WordLibrary.normalize;const unique=a=>[...new Map(a.filter(x=>x.trim()).map(x=>[key(x),x.trim()])).values()];const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const persist=()=>save('game',g);const fmt=s=>`${Math.floor(Math.max(0,s)/60)}:${String(Math.ceil(Math.max(0,s))%60).padStart(2,'0')}`;function scores(){return '<div class="scores'+(g.n>4?' scores-many':'')+'">'+g.names.map((n,i)=>`<div class="${i===g.team?'active':''}"><span class="score-name">${esc(n)}</span><br class="score-break"><b>${g.scores[i]+(i===g.team&&['play','result'].includes(g.phase)?g.round.score:0)} p</b></div>`).join('')+'</div>'}function gameHeader(){return '<div class="row"><b>Synonymspelet</b><button onclick="openMenu()">☰ Meny/Paus</button></div>'}
@@ -157,12 +157,11 @@ function renderRoundResult(){
   const rows=r.review.map((row,i)=>{
     const status=labels[row.outcome]||['Ej besvarat','neutral'];
     const change=row.removed?'<small class="muted">Borttaget ur ordlistan</small>':row.currentWord||row.currentCategory?'<small class="muted">Ändrat till '+esc(row.currentWord??row.word)+' · '+esc(row.currentCategory??row.category??'')+'</small>':'';
-    const available=reviewCardIndex(row)>=0, reported=pendingReports().some(r=>r.id===wordReportId(row.word,row.category));
-    return '<div class="round-review-row"><div><strong>'+esc(row.word)+'</strong><small class="round-review-status '+status[1]+'">'+status[0]+(row.outcome===null&&i===r.review.length-1?' · Sista ordet':'')+'</small>'+change+'</div>'+'<div class="review-actions">'+(available?'<button onclick="editReviewedWord('+i+')">Redigera</button>':'')+'<button '+(reported?'disabled':'')+' onclick="reportReviewedWord('+i+')">'+(reported?'Sparad':'Rapportera')+'</button></div></div>'
+    const available=reviewCardIndex(row)>=0;
+    return '<div class="round-review-row"><div><strong>'+esc(row.word)+'</strong><small class="round-review-status '+status[1]+'">'+status[0]+(row.outcome===null&&i===r.review.length-1?' · Sista ordet':'')+'</small>'+change+'</div>'+'<div class="review-actions">'+(available?'<button onclick="editReviewedWord('+i+')">Redigera</button><button onclick="deleteReviewedWord('+i+',this)">Ta bort</button>':'')+'</div></div>'
   }).join('');
   app.innerHTML=gameHeader()+'<section class="panel center result-panel"><h1 class="result-heading">Tiden är slut!</h1><h2>'+esc(g.names[g.team])+' · Omgång '+g.cycle+' · '+r.score+' poäng</h2><div class="result-tally"><div>Rätt<b>'+r.right+'</b></div><div>Passa<b>'+r.pass+'</b></div><div>Okända<b>'+(r.unknown||0)+'</b></div><div>Korrigeringar<b>'+r.corr+'</b></div></div><h2>Ord i omgången ('+r.review.length+')</h2>'+(r.reviewIncomplete?'<small class="muted">Tidigare ord från en äldre version saknas.</small>':'')+'<div class="round-review-list" aria-label="Ord i omgången">'+(rows||'<p class="muted center">Inga visade ord.</p>')+'</div><div class="row"><button class="small" onclick="score(-1,false)">− Korrigera</button><button class="small" onclick="score(1,false)">+ Korrigera</button></div><button class="green" onclick="confirmRound()">Bekräfta resultat</button></section>'
 }
-function reportReviewedWord(i){if(g?.phase!=='result')return;const row=g.round.review?.[i];if(!row||pendingReports().some(r=>r.id===wordReportId(row.word,row.category)))return;if(queueWordReport({word:row.word,category:row.category,action:'review',reason:''}))render()}
 function editReviewedWord(i){if(g?.phase!=='result')return;const idx=reviewCardIndex(g.round.review?.[i]);if(idx>=0)openCardEditor(idx,i)}
 function updateReviewedCard(original, replacement){
   if(view!=='game'||g?.phase!=='result'||!original)return;
@@ -172,19 +171,20 @@ function updateReviewedCard(original, replacement){
   }
   persist();render()
 }
-function openReviewedWordReport(original,replacement,reason){
-  const row=g?.round?.review?.[reviewEdit];
+function saveReviewedProposal(row,original,replacement){
   const base=row?[row.word,row.category]:original;
-  if(queueWordReport({word:base[0],category:base[1],action:replacement?'change':'remove',replacement:replacement?.[0]??null,replacementCategory:replacement?.[1]??null,reason}))render()
+  const previous=pendingReports().find(r=>r.id===wordReportId(base[0],base[1]));
+  return queueWordReport({word:base[0],category:base[1],action:replacement?'change':'remove',ready:false,replacement:replacement?.[0]??null,replacementCategory:replacement?.[1]??null,reason:previous?.reason||''})
 }
-async function deleteReviewedWord(report=false){
-  if(reviewEdit===null||view!=='game'||g?.phase!=='result'||!editingCard)return;
-  const original=editingCard.slice(), reason=$('review-reason').value.trim();
-  if(!confirm('Ta bort '+original[0]+' ur ordlistan? Omgångens poäng påverkas inte.'))return;
-  const buttons=[...$('card-form').querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
-  try{await WordLibrary.remove(...original);words=WordLibrary.words();updateReviewedCard(original,null);$('word-editor').close();if(report)openReviewedWordReport(original,null,reason)}
-  catch(error){$('card-error').textContent=error.message;$('card-error').hidden=false}
-  finally{buttons.forEach(b=>b.disabled=false)}
+async function deleteReviewedWord(i,button){
+  if(view!=='game'||g?.phase!=='result')return;
+  const row=g.round.review?.[i],idx=reviewCardIndex(row);
+  if(idx<0)return;
+  const original=WordLibrary.cards()[idx].slice();
+  if(!confirm('Ta bort '+original[0]+' ur din ordlista? Ett oskickat förslag sparas i rapportlistan. Omgångens poäng påverkas inte.'))return;
+  button.disabled=true;
+  try{await WordLibrary.remove(...original);words=WordLibrary.words();saveReviewedProposal(row,original,null);updateReviewedCard(original,null)}
+  catch(error){alert('Ordet kunde inte tas bort: '+error.message);button.disabled=false}
 }
 function regularCategories(){return WordLibrary.categories().filter(c=>!['Vuxenhumor','Egna ord'].includes(c))}
 function categoryLimit(){return cfg.n===2?4:6}
@@ -328,7 +328,6 @@ async function saveListChange(action) {
 let editingCard = null, reviewEdit=null;
 function openCardEditor(i,reviewIndex=null) {
   reviewEdit=reviewIndex;
-  $('review-tools').hidden=reviewEdit===null;
   const form = $('card-form'), input = $('card-word'), select = $('card-category');
   editingCard = i === undefined ? null : WordLibrary.cards()[i].slice();
   const categories = WordLibrary.categories();
@@ -351,7 +350,7 @@ $('card-form').addEventListener('submit', async event => {
   const form = event.currentTarget;
   const buttons = [...form.querySelectorAll('button')];
   if (buttons[0].disabled) return;
-  const original = editingCard, name = $('card-word').value.trim(), report=reviewEdit!==null&&event.submitter?.id==='review-save-report', reason=$('review-reason').value.trim();
+  const original = editingCard, name = $('card-word').value.trim(), reviewed=reviewEdit!==null, row=reviewed?g?.round?.review?.[reviewEdit]:null;
   const category = $('card-category').value || original?.[1];
   buttons.forEach(b => b.disabled = true);
   try {
@@ -364,9 +363,8 @@ $('card-form').addEventListener('submit', async event => {
         save('usedWords', [...used]);
       }
     }
-    if(reviewEdit!==null)updateReviewedCard(original,[name,category]);else if(view==='words')wordList();
+    if(reviewed){if(original&&(original[0]!==name||original[1]!==category))saveReviewedProposal(row,original,[name,category]);updateReviewedCard(original,[name,category])}else if(view==='words')wordList();
     $('word-editor').close();
-    if(report)openReviewedWordReport(original,[name,category],reason);
   } catch (error) {
     $('card-error').textContent = error.message;
     $('card-error').hidden = false;
@@ -481,7 +479,7 @@ function openReportQueue(){
     list.innerHTML=rows.length?rows.map((r,i)=>{
       const title=r.kind==='bug'?'Felrapport':r.word;
       const subtitle=r.kind==='bug'?r.description:r.action==='unknown'?'Okänt ord – ej granskat':r.action==='remove'?(readyReport(r)?'Rapport: ta bort':'Förslag: ta bort'):r.action==='change'?(readyReport(r)?'Rapport: ändra till ':'Förslag: ändra till ')+r.replacement:(readyReport(r)?'Rapport: granska':'Förslag: granska');
-      return '<div class="entry report-entry"><label><input type="checkbox" data-select="'+i+'" '+(selected.has(r.id)?'checked':'')+' aria-label="'+esc(title)+'"><span><b>'+esc(title)+'</b><small>'+esc(subtitle)+'</small>'+(r.category?'<small class="muted">'+esc(r.category)+'</small>':'')+'</span></label><button data-edit="'+i+'">Redigera</button></div>'
+      return '<div class="entry report-entry"><label><input type="checkbox" data-select="'+i+'" '+(selected.has(r.id)?'checked':'')+' aria-label="'+esc(title)+'"><span><b>'+esc(title)+'</b><small>'+esc(subtitle)+'</small>'+(r.category?'<small class="muted">'+esc(r.category)+'</small>':'')+'</span></label><div class="report-row-actions"><button data-edit="'+i+'">Redigera</button><button data-row-remove="'+i+'">Ta bort</button></div></div>'
     }).join(''):'<p>Inga sparade rapporter.</p>';
     function sync(){
       const picked=rows.filter(r=>selected.has(r.id)),n=picked.length,wordsOnly=n&&picked.every(r=>r.kind!=='bug');
@@ -496,6 +494,7 @@ function openReportQueue(){
     list.querySelectorAll('[data-select]').forEach(b=>b.onchange=()=>{const id=rows[Number(b.dataset.select)].id;b.checked?selected.add(id):selected.delete(id);sync()});
     action.onchange=sync;
     list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(rows[Number(b.dataset.edit)]));
+    list.querySelectorAll('[data-row-remove]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.rowRemove)];if(confirm('Ta bort posten från rapportlistan? Din ordlista påverkas inte.')&&storeList(pendingReports().filter(x=>x.id!==r.id))){selected.delete(r.id);draw()}});
     d.querySelector('[data-report-changes]').onclick=()=>{if(storeList(pendingReports().map(r=>selected.has(r.id)&&r.action==='change'&&r.ready===false?{...r,ready:true}:r))){selected.clear();draw()}};
     apply.onclick=async()=>{
       const picked=pendingReports().filter(r=>selected.has(r.id)),operation=action.value;
@@ -699,7 +698,7 @@ function aboutGame(){
   document.body.appendChild(d);openAppDialog(d);
 }
 function updateHistory(){
-  infoDialog('<h2>Uppdateringslogg</h2><h3>Version 1.1.9</h3><ul><li>Textfälten begär tangentbord utan automatiska rättningar och skrivförslag.</li><li>Okända ord, ord- och felrapporter samlas i en redigerbar rapportlista. Markera flera ord för gemensam åtgärd. Inga mejl öppnas medan spelet pågår.</li></ul><hr><h3>Version 1.1.8</h3><ul><li>Hela spelvyn ryms utan scrollning och Meny/Paus hålls synlig.</li><li>Mellan orden visas Byt plats. Tryck på ordytan efter platsbytet för att visa nästa ord.</li><li>Resultatet visar alla ord i omgången med poängutfall och möjlighet att redigera ordlistan direkt.</li><li>Ordrapporter sparas separat och kan skickas samlat efter spelet eller från Ordlista.</li></ul><hr><h3>Version 1.1.7</h3><ul><li>Sista ordet visas även när tiden har gått ut, fram till att omgångens resultat bekräftas.</li></ul><hr><h3>Version 1.1.6</h3><ul><li>Telefonens och surfplattans bakåtknapp går tillbaka inom spelet och stänger öppna dialogrutor.</li><li>Spara lag i Lag-menyn och välj dem när ett nytt spel startas.</li><li>Pågående spel kan fortsättas utan att poäng eller tid går förlorade vid navigering.</li></ul><hr><h3>Version 1.1.5</h3><ul><li>Spelräkning beskrivs med en kort integritetstext i Om spelet. Ingen spårningsidentifierare eller lagrad rapportkö används.</li></ul><hr><h3>Version 1.1.4</h3><ul><li>Om spelet samlar versionsinformation, uppdateringslogg och integritet. Spelräkningens frivilliga val flyttat dit.</li><li>Ordlista har flyttats till Inställningar. Uppdatering och hjälp finns direkt i ordlistan.</li></ul><hr><h3>Version 1.1.3</h3><ul><li>Ord som du själv tar bort kommer inte tillbaka när du kompletterar ordlistan.</li><li>Frivillig anonym räkning av avslutade spel.</li><li>Ta bort och rapportera ett spelord i samma steg.</li></ul><hr><h3>Version 1.1.2</h3><ul><li>Större appikon på Android, med mörkblå bakgrund hela vägen ut.</li></ul><hr><h3>Version 1.1.1</h3><ul><li>Ny appikon.</li></ul><hr><h3>Version 1.1.0</h3><p class="muted">15 december 2026</p><ul><li>Lagstatistik, inbördes möten och kategoristatistik.</li><li>Spelhistorik och säkerhetskopiering av statistik.</li><li>Ladda om-knapp vid versionsnumret.</li></ul><hr><h3>Version 1.0.2</h3><p class="muted">15 december 2026</p><ul><li>Uppdateringslogg under Inställningar.</li><li>Hjälpknapp vid Uppdatera ordlistan.</li></ul><hr><h3>Version 1.0.1</h3><p class="muted">15 december 2026</p><ul><li>Namngivna säkerhetskopior och återställning av ordlista, ordminne, lagnamn och spelinställningar.</li><li>Överföring mellan enheter och spelsällskap.</li><li>Komplettering tar även bort utgångna grundord.</li><li>Rapportering av spelord via e-post.</li><li>Uppdaterade hjälptexter.</li></ul><hr><h3>Version 1.0.0</h3><p class="muted">Första officiella versionen</p><ul><li>Klassiskt spel, kategorispel och Egna ord.</li><li>Poängspel och tidsspel för 2–6 lag.</li><li>Barnanpassning och barnlag.</li><li>Ordminne, ordlistehantering och TXT-import/export.</li><li>Offlinefunktion och felrapportering.</li></ul>');
+  infoDialog('<h2>Uppdateringslogg</h2><h3>Version 1.1.9</h3><ul><li>Textfälten begär tangentbord utan automatiska rättningar och skrivförslag.</li><li>Okända ord, ord- och felrapporter samlas i en redigerbar rapportlista. Markera flera ord för gemensam åtgärd. Redigera eller ta bort direkt efter omgången; rapportförslagen sparas till senare. Inga mejl öppnas medan spelet pågår.</li></ul><hr><h3>Version 1.1.8</h3><ul><li>Hela spelvyn ryms utan scrollning och Meny/Paus hålls synlig.</li><li>Mellan orden visas Byt plats. Tryck på ordytan efter platsbytet för att visa nästa ord.</li><li>Resultatet visar alla ord i omgången med poängutfall och möjlighet att redigera ordlistan direkt.</li><li>Ordrapporter sparas separat och kan skickas samlat efter spelet eller från Ordlista.</li></ul><hr><h3>Version 1.1.7</h3><ul><li>Sista ordet visas även när tiden har gått ut, fram till att omgångens resultat bekräftas.</li></ul><hr><h3>Version 1.1.6</h3><ul><li>Telefonens och surfplattans bakåtknapp går tillbaka inom spelet och stänger öppna dialogrutor.</li><li>Spara lag i Lag-menyn och välj dem när ett nytt spel startas.</li><li>Pågående spel kan fortsättas utan att poäng eller tid går förlorade vid navigering.</li></ul><hr><h3>Version 1.1.5</h3><ul><li>Spelräkning beskrivs med en kort integritetstext i Om spelet. Ingen spårningsidentifierare eller lagrad rapportkö används.</li></ul><hr><h3>Version 1.1.4</h3><ul><li>Om spelet samlar versionsinformation, uppdateringslogg och integritet. Spelräkningens frivilliga val flyttat dit.</li><li>Ordlista har flyttats till Inställningar. Uppdatering och hjälp finns direkt i ordlistan.</li></ul><hr><h3>Version 1.1.3</h3><ul><li>Ord som du själv tar bort kommer inte tillbaka när du kompletterar ordlistan.</li><li>Frivillig anonym räkning av avslutade spel.</li><li>Ta bort och rapportera ett spelord i samma steg.</li></ul><hr><h3>Version 1.1.2</h3><ul><li>Större appikon på Android, med mörkblå bakgrund hela vägen ut.</li></ul><hr><h3>Version 1.1.1</h3><ul><li>Ny appikon.</li></ul><hr><h3>Version 1.1.0</h3><p class="muted">15 december 2026</p><ul><li>Lagstatistik, inbördes möten och kategoristatistik.</li><li>Spelhistorik och säkerhetskopiering av statistik.</li><li>Ladda om-knapp vid versionsnumret.</li></ul><hr><h3>Version 1.0.2</h3><p class="muted">15 december 2026</p><ul><li>Uppdateringslogg under Inställningar.</li><li>Hjälpknapp vid Uppdatera ordlistan.</li></ul><hr><h3>Version 1.0.1</h3><p class="muted">15 december 2026</p><ul><li>Namngivna säkerhetskopior och återställning av ordlista, ordminne, lagnamn och spelinställningar.</li><li>Överföring mellan enheter och spelsällskap.</li><li>Komplettering tar även bort utgångna grundord.</li><li>Rapportering av spelord via e-post.</li><li>Uppdaterade hjälptexter.</li></ul><hr><h3>Version 1.0.0</h3><p class="muted">Första officiella versionen</p><ul><li>Klassiskt spel, kategorispel och Egna ord.</li><li>Poängspel och tidsspel för 2–6 lag.</li><li>Barnanpassning och barnlag.</li><li>Ordminne, ordlistehantering och TXT-import/export.</li><li>Offlinefunktion och felrapportering.</li></ul>');
 }
 function openWordUpdate() {
   updateDialog.innerHTML = `<div class="stack"><h2>Uppdatera ordlistan</h2>
