@@ -206,7 +206,7 @@ function installBackArrow(){
   title.before(header);header.append(button,title);
 }
 function render(){renderContent();installBackArrow()}
-function renderContent(){const activeRound=view==='game'&&g?.phase==='play', resultRound=view==='game'&&g?.phase==='result';const wasActive=document.documentElement.classList.contains('round-playing')||document.documentElement.classList.contains('round-result');document.documentElement.classList.toggle('round-playing',activeRound);document.documentElement.classList.toggle('round-result',resultRound);if((activeRound||resultRound)&&!wasActive)window.scrollTo(0,0);if(view==='setup'){for(let i=0;i<6;i++)if(typeof cfg.names[i]!=='string')cfg.names[i]='Lag '+(i+1);}if(view==='home'){app.innerHTML=`<section class="panel center"><h1>Synonymspelet</h1><button class="green" onclick="show('setup')">Nytt spel</button><button onclick="show('teams')">Lag</button>${g&&g.phase!=='end'?'<button onclick="resumeGame()">Fortsätt pågående spel</button>':''}<button onclick="show('statistics')">Statistik</button><button onclick="show('rules')">Spelregler</button><button onclick="show('settings')">Inställningar</button><div style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:12px;color:#9ca3af;margin-top:16px">Version 1.1.13 <button style="font-size:12px;padding:6px 10px;width:auto;min-height:0" onclick="reloadApp(this)">↻ Ladda om</button></div></section>`}else if(view==='teams'){renderTeams()}else if(view==='statistics'){renderStatistics()}else if(view==='history'){renderHistory()}else if(view==='setup'){app.innerHTML=`<section class="panel setup-panel"><h1>Nytt spel</h1><div class="setup-columns"><div class="setup-fields"><label>Omgångstid<select onchange="cfg.seconds=+this.value">${[30,45,60,75].map(n=>`<option value="${n}" ${cfg.seconds===n?'selected':''}>${n} sekunder</option>`)}</select></label><label>Speltyp<select onchange="cfg.gameType=this.value;render()"><option value="classic" ${!['category','custom'].includes(cfg.gameType)?'selected':''}>Klassiskt</option><option value="category" ${cfg.gameType==='category'?'selected':''}>Kategorispel</option><option value="custom" ${cfg.gameType==='custom'?'selected':''}>Egna ord</option></select></label>${cfg.gameType==='custom'?`<p class="muted">${eligibleWords(cfg).length} egna ord tillgängliga</p>`:`<label><span><input type="checkbox" ${cfg.childSafe?'checked':''} onchange="cfg.childSafe=this.checked"> Barntillåtet</span><small class="muted">Utan vuxenhumor.</small></label>`}${cfg.gameType==='category'?categoryPicker():''}<label>Spelläge<select onchange="cfg.mode=this.value;render()"><option value="points" ${cfg.mode==='points'?'selected':''}>Poängspel</option><option value="time" ${cfg.mode==='time'?'selected':''}>Tidsspel</option></select></label>${cfg.mode==='points'?`<label>Poäng för att vinna<select onchange="cfg.goal=+this.value">${[10,15,20,25,30].map(n=>`<option value="${n}" ${cfg.goal===n?'selected':''}>${n} poäng</option>`)}</select></label>`:`<label>Totaltid (minuter)<input type="number" min="1" value="${cfg.minutes}" onchange="cfg.minutes=+this.value"></label>`}</div><div class="setup-teams"><label>Antal lag<select onchange="cfg.n=+this.value;render()">${[2,3,4,5,6].map(n=>`<option ${cfg.n===n?'selected':''}>${n}</option>`)}</select></label><div class="setup-team-list${cfg.n>3?' setup-many':''}">${cfg.names.slice(0,cfg.n).map((n,i)=>`<div class="team-setup"><label>Lag ${i+1}${teamPicker(i)}</label>${cfg.gameType!=='custom'?`<label><span><input type="checkbox" ${cfg.childTeams?.[i]?'checked':''} onchange="(cfg.childTeams??=[])[${i}]=this.checked"> Barnlag (ca 8–13 år)</span></label>`:''}</div>` ).join('')}</div></div></div><div class="setup-actions"><button class="green" ${cfg.gameType==='custom'&&!eligibleWords(cfg).length?'disabled':''} onclick="newGame()">Starta spel</button><button onclick="goBack('home')">Tillbaka</button></div></section>`}else if(view==='rules'){app.innerHTML=`<section class="panel"><h1>Spelregler</h1><h2>1. Förberedelser</h2><ul><li>2–6 lag med två spelare i varje lag.</li><li>Välj speltyp, spelläge och omgångstid.</li><li>Ange lagnamn och markera eventuella barnlag.</li></ul><h2>2. Speltyper</h2><p><b>Klassiskt</b></p><p>Alla kategorier i den lokala ordlistan används, med hänsyn till barnanpassningen.</p><p><b>Kategorispel</b></p><ul><li>Vid två lag väljer ni 1–4 kategorier.</li><li>Vid tre till sex lag väljer ni 1–6 kategorier.</li><li>Ni kan välja att slumpa resterande kategorier upp till sex.</li><li>Vuxenhumor tillkommer automatiskt om Barntillåtet inte är markerat.</li></ul><p><b>Egna ord</b></p><p>Spelet använder endast ord från kategorin Egna ord.</p><h2>3. Barnanpassning</h2><p><b>Barntillåtet</b></p><p>Kategorin Vuxenhumor utesluts.</p><p><b>Barnlag (ca 8–13 år)</b></p><p>Markerade barnlag får endast ord från Barnens värld. Övriga lag spelar enligt valda inställningar.</p><p>Var förlåtande med mindre uttalsfel, böjningsfel och nästan rätt svar. Vid uttryck behöver svaret inte vara ordagrant om betydelsen är densamma.</p><h2>4. Spellägen</h2><p><b>Poängspel</b></p><p>Spela tills ett lag når det valda poängmålet. Samtliga lag får lika många omgångar.</p><p><b>Tidsspel</b></p><p>Spela under den valda totaltiden.</p><p>Laget med flest poäng när spelet avslutas vinner.</p><h2>5. Så spelar ni</h2><ul><li>Spelarna står mitt emot varandra med cirka 2–3 meters avstånd.</li><li>Skärmen placeras mellan spelarna så att endast den ena kan se ordet.</li><li>En spelare från motståndarlaget sköter spelets knappar.</li><li>Förklara ordet med andra ord, gester eller en kombination av båda.</li><li>Efter varje ord byter spelarna plats med varandra. Tryck sedan på ordytan där det står Byt plats för att visa nästa ord. Tiden fortsätter att gå.</li><li>Det är inte tillåtet att säga själva ordet, delar av ordet eller översätta det till engelska.</li></ul><h2>6. Poängräkning</h2><ul><li><b>Rätt:</b> +1 poäng och nytt ord.</li><li><b>Passa:</b> −1 poäng och nytt ord.</li><li><b>Regelbrott:</b> −1 poäng. Använd Passa.</li><li><b>Okänt ord:</b> 0 poäng. Ordet tas bort lokalt och sparas i rapportlistan.</li><li><b>Korrigera:</b> Justerar poängen utan att byta ord.</li></ul><p>Efter varje omgång kontrolleras och bekräftas resultatet innan nästa lag börjar.</p><h2>7. Ordminne</h2><p>Spelet kommer ihåg vilka ord som har visats, även mellan olika spel. Varje kategori har sin egen omgång av ordminnet. När alla tillgängliga ord i en kategori har använts börjar bara den kategorin om. Övriga kategorier behåller sitt ordminne.</p><p>Ordminnet kan återställas under Inställningar.</p><button onclick="goBack('home')">Tillbaka</button></section>`}else if(view==='settings'){app.innerHTML=`<section class="panel"><h1>Inställningar</h1><p>${usedCount()} av ${words.length} ord använda</p><button onclick="show('words')">Ordlista (${words.length})</button><button id="settings-reports" onclick="openReportQueue()">Rapportlista/okända ord (${pendingReports().length})</button><button onclick="backupMenu()">Säkerhetskopiering och återställning</button><button onclick="resetUsed()">Återställ ordminnet</button><label><span><input type="checkbox" ${cfg.wake?'checked':''} onchange="cfg.wake=this.checked;save('cfg',cfg)"> Håll skärmen aktiv</span></label><button onclick="aboutGame()">Om spelet</button><button onclick="reportBug()">Rapportera fel</button><button onclick="goBack('home')">Tillbaka</button></section>`}else if(view==='backup'){renderBackup()}else if(view==='restore'){renderRestore()}else if(view==='bug'){renderBugReport()}else if(view==='reports'){renderReportQueue()}else if(view==='report-edit'){renderReportEdit()}else if(view==='words'){app.innerHTML=`<section class="panel"><h1>Ordlista</h1><div id="count">${words.length} ord</div><button id="word-reports" onclick="openReportQueue()">Rapportlista/okända ord (${pendingReports().length})</button><button class="green" onclick="openCardEditor()">Lägg till ord</button><div class="row"><button style="flex:1" onclick="openWordUpdate()">Uppdatera ordlistan</button><button aria-label="Hjälp med uppdatering av ordlistan" onclick="wordUpdateHelp()">?</button></div><input id="search" autocomplete="off" autocorrect="off" spellcheck="false" writingsuggestions="false" inputmode="search" enterkeyhint="search" autocapitalize="off" aria-label="Sök ord" placeholder="Sök ord" oninput="wordList()"><select id="category-filter" aria-label="Filtrera efter kategori" onchange="wordList()"></select><button id="clear-custom" hidden onclick="clearCustomWords()">Töm Egna ord</button><div class="list" id="list"></div><div class="row"><button onclick="$('import').click()">Importera TXT</button><button onclick="exportWords()">Exportera TXT</button><button type="button" aria-label="Hjälp med import och export" onclick="importExportHelp()">?</button></div><input hidden id="import" type="file" accept=".txt,text/plain" onchange="importWords(this.files[0])"><button onclick="goBack('settings')">Tillbaka</button></section>`;wordList()}else if(view==='game'){if(g.phase==='play'){app.innerHTML=`<section class="play">${gameHeader()}<div class="row round-header"><b class="round-team">${esc(g.names[g.team])}</b><span class="clock" id="clock"></span></div>${g.mode==='time'?'<div class="center muted" id="total"></div>':''}<div class="word" id="word">${g.awaitingNext?'<button class="next-word" '+(unknownRemovalBusy?'disabled':'')+' onclick="revealNextWord()" aria-label="Visa nästa ord"><strong>Byt plats</strong><small>Tryck för nästa ord</small></button>':esc(g.word)}</div><div class="round-actions"><button class="big red" ${g.awaitingNext?'disabled':''} onclick="score(-1,true)">−1 Passa</button><b class="round-points" id="points">${g.round.score} p</b><button class="big green" ${g.awaitingNext?'disabled':''} onclick="score(1,true)">+1 Rätt</button></div><div id="scores">${scores()}</div><div class="row"><button class="small" onclick="score(-1,false)">− Korrigera</button><button class="small" ${g.awaitingNext?'disabled':''} onclick="unknownWord()">Okänt ord</button><button class="small" onclick="score(1,false)">+ Korrigera</button></div></section>`;fit();clocks()}else if(g.phase==='result'){renderRoundResult()}else{let end=g.phase==='end',max=Math.max(...g.scores),w=g.names.filter((_,i)=>g.scores[i]===max);app.innerHTML=`${gameHeader()}<section class="panel center"><h1>${end?'Slutresultat':'Ställning'}</h1>${scores()}${end?`<h2>${w.length>1?'Oavgjort: ': 'Vinnare: '}${esc(w.join(', '))}</h2><button id="end-reports" ${pendingReports().length?'':'hidden'} onclick="openReportQueue()">Rapportlista/okända ord (${pendingReports().length})</button><button onclick="show('setup')">Nytt spel</button><button onclick="goHome()">Huvudmeny</button>`:`<p>${g.mode==='points'?'Poängmål: '+g.goal:'Total tid kvar: '+fmt(g.remaining/1000)}</p>${g.gameType==='category'&&g.cycle===1&&g.team===0?`<p class="muted">Kategorier: ${esc(g.activeCategories.join(', '))}</p>`:''}<h1>${esc(g.names[g.team])}</h1><h2>Gör er redo!</h2><p>Omgång ${g.cycle} · ${g.seconds} sekunder</p><button class="green" onclick="startRound()">Starta omgång</button>`}</section>`}}}
+function renderContent(){const activeRound=view==='game'&&g?.phase==='play', resultRound=view==='game'&&g?.phase==='result';const wasActive=document.documentElement.classList.contains('round-playing')||document.documentElement.classList.contains('round-result');document.documentElement.classList.toggle('round-playing',activeRound);document.documentElement.classList.toggle('round-result',resultRound);if((activeRound||resultRound)&&!wasActive)window.scrollTo(0,0);if(view==='setup'){for(let i=0;i<6;i++)if(typeof cfg.names[i]!=='string')cfg.names[i]='Lag '+(i+1);}if(view==='home'){app.innerHTML=`<section class="panel center"><h1>Synonymspelet</h1><button class="green" onclick="show('setup')">Nytt spel</button><button onclick="show('teams')">Lag</button>${g&&g.phase!=='end'?'<button onclick="resumeGame()">Fortsätt pågående spel</button>':''}<button onclick="show('statistics')">Statistik</button><button onclick="show('rules')">Spelregler</button><button onclick="show('settings')">Inställningar</button><div style="display:flex;align-items:center;justify-content:center;gap:12px;font-size:12px;color:#9ca3af;margin-top:16px">Version 1.1.14 <button style="font-size:12px;padding:6px 10px;width:auto;min-height:0" onclick="reloadApp(this)">↻ Ladda om</button></div></section>`}else if(view==='teams'){renderTeams()}else if(view==='statistics'){renderStatistics()}else if(view==='history'){renderHistory()}else if(view==='setup'){app.innerHTML=`<section class="panel setup-panel"><h1>Nytt spel</h1><div class="setup-columns"><div class="setup-fields"><label>Omgångstid<select onchange="cfg.seconds=+this.value">${[30,45,60,75].map(n=>`<option value="${n}" ${cfg.seconds===n?'selected':''}>${n} sekunder</option>`)}</select></label><label>Speltyp<select onchange="cfg.gameType=this.value;render()"><option value="classic" ${!['category','custom'].includes(cfg.gameType)?'selected':''}>Klassiskt</option><option value="category" ${cfg.gameType==='category'?'selected':''}>Kategorispel</option><option value="custom" ${cfg.gameType==='custom'?'selected':''}>Egna ord</option></select></label>${cfg.gameType==='custom'?`<p class="muted">${eligibleWords(cfg).length} egna ord tillgängliga</p>`:`<label><span><input type="checkbox" ${cfg.childSafe?'checked':''} onchange="cfg.childSafe=this.checked"> Barntillåtet</span><small class="muted">Utan vuxenhumor.</small></label>`}${cfg.gameType==='category'?categoryPicker():''}<label>Spelläge<select onchange="cfg.mode=this.value;render()"><option value="points" ${cfg.mode==='points'?'selected':''}>Poängspel</option><option value="time" ${cfg.mode==='time'?'selected':''}>Tidsspel</option></select></label>${cfg.mode==='points'?`<label>Poäng för att vinna<select onchange="cfg.goal=+this.value">${[10,15,20,25,30].map(n=>`<option value="${n}" ${cfg.goal===n?'selected':''}>${n} poäng</option>`)}</select></label>`:`<label>Totaltid (minuter)<input type="number" min="1" value="${cfg.minutes}" onchange="cfg.minutes=+this.value"></label>`}</div><div class="setup-teams"><label>Antal lag<select onchange="cfg.n=+this.value;render()">${[2,3,4,5,6].map(n=>`<option ${cfg.n===n?'selected':''}>${n}</option>`)}</select></label><div class="setup-team-list${cfg.n>3?' setup-many':''}">${cfg.names.slice(0,cfg.n).map((n,i)=>`<div class="team-setup"><label>Lag ${i+1}${teamPicker(i)}</label>${cfg.gameType!=='custom'?`<label><span><input type="checkbox" ${cfg.childTeams?.[i]?'checked':''} onchange="(cfg.childTeams??=[])[${i}]=this.checked"> Barnlag (ca 8–13 år)</span></label>`:''}</div>` ).join('')}</div></div></div><div class="setup-actions"><button class="green" ${cfg.gameType==='custom'&&!eligibleWords(cfg).length?'disabled':''} onclick="newGame()">Starta spel</button><button onclick="goBack('home')">Tillbaka</button></div></section>`}else if(view==='rules'){app.innerHTML=`<section class="panel"><h1>Spelregler</h1><h2>1. Förberedelser</h2><ul><li>2–6 lag med två spelare i varje lag.</li><li>Välj speltyp, spelläge och omgångstid.</li><li>Ange lagnamn och markera eventuella barnlag.</li></ul><h2>2. Speltyper</h2><p><b>Klassiskt</b></p><p>Alla kategorier i den lokala ordlistan används, med hänsyn till barnanpassningen.</p><p><b>Kategorispel</b></p><ul><li>Vid två lag väljer ni 1–4 kategorier.</li><li>Vid tre till sex lag väljer ni 1–6 kategorier.</li><li>Ni kan välja att slumpa resterande kategorier upp till sex.</li><li>Vuxenhumor tillkommer automatiskt om Barntillåtet inte är markerat.</li></ul><p><b>Egna ord</b></p><p>Spelet använder endast ord från kategorin Egna ord.</p><h2>3. Barnanpassning</h2><p><b>Barntillåtet</b></p><p>Kategorin Vuxenhumor utesluts.</p><p><b>Barnlag (ca 8–13 år)</b></p><p>Markerade barnlag får endast ord från Barnens värld. Övriga lag spelar enligt valda inställningar.</p><p>Var förlåtande med mindre uttalsfel, böjningsfel och nästan rätt svar. Vid uttryck behöver svaret inte vara ordagrant om betydelsen är densamma.</p><h2>4. Spellägen</h2><p><b>Poängspel</b></p><p>Spela tills ett lag når det valda poängmålet. Samtliga lag får lika många omgångar.</p><p><b>Tidsspel</b></p><p>Spela under den valda totaltiden.</p><p>Laget med flest poäng när spelet avslutas vinner.</p><h2>5. Så spelar ni</h2><ul><li>Spelarna står mitt emot varandra med cirka 2–3 meters avstånd.</li><li>Skärmen placeras mellan spelarna så att endast den ena kan se ordet.</li><li>En spelare från motståndarlaget sköter spelets knappar.</li><li>Förklara ordet med andra ord, gester eller en kombination av båda.</li><li>Efter varje ord byter spelarna plats med varandra. Tryck sedan på ordytan där det står Byt plats för att visa nästa ord. Tiden fortsätter att gå.</li><li>Det är inte tillåtet att säga själva ordet, delar av ordet eller översätta det till engelska.</li></ul><h2>6. Poängräkning</h2><ul><li><b>Rätt:</b> +1 poäng och nytt ord.</li><li><b>Passa:</b> −1 poäng och nytt ord.</li><li><b>Regelbrott:</b> −1 poäng. Använd Passa.</li><li><b>Okänt ord:</b> 0 poäng. Ordet tas bort lokalt och sparas i rapportlistan.</li><li><b>Korrigera:</b> Justerar poängen utan att byta ord.</li></ul><p>Efter varje omgång kontrolleras och bekräftas resultatet innan nästa lag börjar.</p><h2>7. Ordminne</h2><p>Spelet kommer ihåg vilka ord som har visats, även mellan olika spel. Varje kategori har sin egen omgång av ordminnet. När alla tillgängliga ord i en kategori har använts börjar bara den kategorin om. Övriga kategorier behåller sitt ordminne.</p><p>Ordminnet kan återställas under Inställningar.</p><button onclick="goBack('home')">Tillbaka</button></section>`}else if(view==='settings'){app.innerHTML=`<section class="panel"><h1>Inställningar</h1><p>${usedCount()} av ${words.length} ord använda</p><button onclick="show('words')">Ordlista (${words.length})</button><button id="settings-reports" onclick="openReportQueue()">Rapportlista/okända ord (${pendingReports().length})</button><button onclick="backupMenu()">Säkerhetskopiering och återställning</button><button onclick="resetUsed()">Återställ ordminnet</button><label><span><input type="checkbox" ${cfg.wake?'checked':''} onchange="cfg.wake=this.checked;save('cfg',cfg)"> Håll skärmen aktiv</span></label><button onclick="aboutGame()">Om spelet</button><button onclick="reportBug()">Rapportera fel</button><button onclick="goBack('home')">Tillbaka</button></section>`}else if(view==='backup'){renderBackup()}else if(view==='restore'){renderRestore()}else if(view==='bug'){renderBugReport()}else if(view==='reports'){renderReportQueue()}else if(view==='report-edit'){renderReportEdit()}else if(view==='words'){app.innerHTML=`<section class="panel"><h1>Ordlista</h1><div id="count">${words.length} ord</div><button id="word-reports" onclick="openReportQueue()">Rapportlista/okända ord (${pendingReports().length})</button><button class="green" onclick="openCardEditor()">Lägg till ord</button><div class="row"><button style="flex:1" onclick="openWordUpdate()">Uppdatera ordlistan</button><button aria-label="Hjälp med uppdatering av ordlistan" onclick="wordUpdateHelp()">?</button></div><input id="search" autocomplete="off" autocorrect="off" spellcheck="false" writingsuggestions="false" inputmode="search" enterkeyhint="search" autocapitalize="off" aria-label="Sök ord" placeholder="Sök ord" oninput="wordList()"><select id="category-filter" aria-label="Filtrera efter kategori" onchange="wordList()"></select><button id="clear-custom" hidden onclick="clearCustomWords()">Töm Egna ord</button><div class="list" id="list"></div><div class="row"><button onclick="$('import').click()">Importera TXT</button><button onclick="exportWords()">Exportera TXT</button><button type="button" aria-label="Hjälp med import och export" onclick="importExportHelp()">?</button></div><input hidden id="import" type="file" accept=".txt,text/plain" onchange="importWords(this.files[0])"><button onclick="goBack('settings')">Tillbaka</button></section>`;wordList()}else if(view==='game'){if(g.phase==='play'){app.innerHTML=`<section class="play">${gameHeader()}<div class="row round-header"><b class="round-team">${esc(g.names[g.team])}</b><span class="clock" id="clock"></span></div>${g.mode==='time'?'<div class="center muted" id="total"></div>':''}<div class="word" id="word">${g.awaitingNext?'<button class="next-word" '+(unknownRemovalBusy?'disabled':'')+' onclick="revealNextWord()" aria-label="Visa nästa ord"><strong>Byt plats</strong><small>Tryck för nästa ord</small></button>':esc(g.word)}</div><div class="round-actions"><button class="big red" ${g.awaitingNext?'disabled':''} onclick="score(-1,true)">−1 Passa</button><b class="round-points" id="points">${g.round.score} p</b><button class="big green" ${g.awaitingNext?'disabled':''} onclick="score(1,true)">+1 Rätt</button></div><div id="scores">${scores()}</div><div class="row"><button class="small" onclick="score(-1,false)">− Korrigera</button><button class="small" ${g.awaitingNext?'disabled':''} onclick="unknownWord()">Okänt ord</button><button class="small" onclick="score(1,false)">+ Korrigera</button></div></section>`;fit();clocks()}else if(g.phase==='result'){renderRoundResult()}else{let end=g.phase==='end',max=Math.max(...g.scores),w=g.names.filter((_,i)=>g.scores[i]===max);app.innerHTML=`${gameHeader()}<section class="panel center"><h1>${end?'Slutresultat':'Ställning'}</h1>${scores()}${end?`<h2>${w.length>1?'Oavgjort: ': 'Vinnare: '}${esc(w.join(', '))}</h2><button id="end-reports" ${pendingReports().length?'':'hidden'} onclick="openReportQueue()">Rapportlista/okända ord (${pendingReports().length})</button><button onclick="show('setup')">Nytt spel</button><button onclick="goHome()">Huvudmeny</button>`:`<p>${g.mode==='points'?'Poängmål: '+g.goal:'Total tid kvar: '+fmt(g.remaining/1000)}</p>${g.gameType==='category'&&g.cycle===1&&g.team===0?`<p class="muted">Kategorier: ${esc(g.activeCategories.join(', '))}</p>`:''}<h1>${esc(g.names[g.team])}</h1><h2>Gör er redo!</h2><p>Omgång ${g.cycle} · ${g.seconds} sekunder</p><button class="green" onclick="startRound()">Starta omgång</button>`}</section>`}}}
 function reviewCurrentWord(){
   if(!g?.round||!g.word)return null;
   const r=g.round;
@@ -563,7 +563,7 @@ function exportWords() {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-const reportVersion='1.1.13';
+const reportVersion='1.1.14';
 function reportBug(){show('bug');window.scrollTo(0,0)}
 function renderBugReport(){
   app.innerHTML='<section class="panel"><h1>Rapportera fel</h1><form id="bug-form" class="stack"><label>Beskriv felet<textarea name="description" autocomplete="off" autocorrect="off" spellcheck="false" writingsuggestions="false" rows="4" required maxlength="1000"></textarea></label><label>Vad gjorde du när felet uppstod?<textarea name="steps" autocomplete="off" autocorrect="off" spellcheck="false" writingsuggestions="false" rows="3" maxlength="1000"></textarea></label><p class="muted">Skicka rapport öppnar ett mejlutkast. Spelversion och webbläsarens enhetsinformation bifogas, men inga ordlistor eller speluppgifter.</p><p data-notice role="status" hidden></p><div data-long hidden><label>Rapporttext<textarea data-bug-body readonly rows="6"></textarea></label><button type="button" data-copy>Kopiera rapporttext</button><button type="button" data-mail>Öppna mejlutkast</button></div><button class="green" type="submit">Skicka rapport</button><button type="button" data-back>Tillbaka</button></form></section>';
@@ -626,8 +626,11 @@ function openWordReport(word,reason,category,action='review'){
   queueWordReport({word,category:category??null,action,reason})
 }
 function readyReport(r){return r.action!=='unknown'&&r.ready!==false}
+function outgoingReport(r){
+  return {...r,action:r.action==='unknown'?(r.unknownRemoved?'remove':'review'):r.action,ready:true,reason:r.action==='unknown'?(r.reason||'Okänt ord'):r.reason};
+}
 function reportText(rows){
-  return rows.filter(readyReport).map((r,i)=>{
+  return rows.map(outgoingReport).map((r,i)=>{
     if(r.kind==='bug')return [(i+1)+'. Felrapport',r.description,r.steps?'Vad hände: '+r.steps:'',r.version?'Version: '+r.version:'',r.agent?'Enhet/webbläsare: '+r.agent:''].filter(Boolean).join('\n');
     const lines=[(i+1)+'. '+r.word+(r.category?' · '+r.category:''),r.action==='remove'?'Förslag: Ta bort ordet':r.action==='change'?'Förslag: '+r.replacement+' · '+r.replacementCategory:'Förslag: Granska ordet'];
     if(r.reason)lines.push('Kommentar: '+r.reason);
@@ -638,18 +641,23 @@ function reportText(rows){
 function storeReportList(rows){try{save(reportQueueKey,rows);save('unknownWords',[]);refreshReportCount();return true}catch{alert('Rapportlistan kunde inte sparas.');return false}}
 const sentReportsKey='synonymspelet.sentReports.v1';
 function sentReports(){const rows=read(sentReportsKey,[]);return Array.isArray(rows)?rows:[]}
-function archiveSentReports(ready){
-  const confirmed=new Map(ready.map(r=>[r.id,JSON.stringify(r)]));
-  const pending=pendingReports(),matched=pending.filter(r=>confirmed.get(r.id)===JSON.stringify(r));
-  const archive=sentReports(),sentAt=new Date().toISOString();
+const reportDraftKey='synonymspelet.lastReportDraft.v1';
+function reportDraft(){const rows=read(reportDraftKey,[]);return Array.isArray(rows)?rows.filter(r=>r&&typeof r.id==='string'):[]}
+function archiveSentReports(batch){
+  const confirmed=new Map(batch.map(r=>[r.id,JSON.stringify(r)]));
+  const pending=pendingReports(),archive=sentReports(),sentAt=new Date().toISOString();
   const known=new Set(archive.map(a=>JSON.stringify(a.report)));
-  for(const report of matched){const serialized=JSON.stringify(report);if(!known.has(serialized)){archive.unshift({sentAt,report});known.add(serialized)}}
+  for(const entry of batch){const report=outgoingReport(entry),serialized=JSON.stringify(report);if(!known.has(serialized)){archive.unshift({sentAt,report});known.add(serialized)}}
   try{save(sentReportsKey,archive)}catch{alert('Historiken kunde inte sparas. Rapporterna ligger kvar.');return false}
-  return storeReportList(pending.filter(r=>confirmed.get(r.id)!==JSON.stringify(r)));
+  // Only an unchanged version of a report that was included in this draft leaves
+  // the pending list. Edits made afterwards remain pending.
+  if(!storeReportList(pending.filter(r=>confirmed.get(r.id)!==JSON.stringify(r))))return false;
+  try{localStorage.removeItem(reportDraftKey)}catch{}
+  return true
 }
-let reportEditSelection=null;
-function openReportQueue(){show('reports');window.scrollTo(0,0)}
-function beginReportEdit(r,rename=false){reportEditSelection={id:r.id,rename};show('report-edit');window.scrollTo(0,0)}
+let reportEditSelection=null,reportSelected=new Set();
+function openReportQueue(){reportSelected.clear();show('reports');window.scrollTo(0,0)}
+function beginReportEdit(r){reportEditSelection={id:r.id};show('report-edit');window.scrollTo(0,0)}
 function canRestoreReport(r){return r.kind!=='bug'&&typeof r.word==='string'&&!!r.word.trim()}
 async function restoreReportOriginal(id){
   const r=pendingReports().find(x=>x.id===id);
@@ -697,15 +705,69 @@ async function restoreReportOriginal(id){
   }
   return !r.localApplied&&here?r.word+' fanns redan i ordlistan. Rapporten är borttagen.':r.word+' har återställts.';
 }
+function reportLocalCard(r){
+  WordLibrary.refresh();
+  const word=r.localApplied?r.localWord:r.word,category=r.localApplied?r.localCategory:r.category;
+  const matches=(w,c)=>w?WordLibrary.cards().filter(([x,y])=>WordLibrary.key(x)===WordLibrary.key(w)&&(c==null||c===y)):[];
+  let cards=matches(word,category),inferred=false;
+  if(!cards.length&&!r.localApplied&&r.action==='change'&&r.replacement&&r.replacementCategory){cards=matches(r.replacement,r.replacementCategory);inferred=!!cards.length}
+  if(cards.length>1)throw Error('Ordet finns i flera kategorier. Redigera rätt variant från Ordlista först.');
+  return {card:cards[0]||null,inferred}
+}
+function reportOriginalCategory(r,card,inferred){
+  if(r.category)return r.category;
+  if(card&&!inferred&&WordLibrary.key(card[0])===WordLibrary.key(r.word))return card[1];
+  const cats=Object.entries(WordLibrary.backup().catalog.kategorier).filter(([,ws])=>ws.some(w=>WordLibrary.key(w)===WordLibrary.key(r.word)));
+  return cats.length===1?cats[0][0]:null
+}
+function syncReportRound(r,card,replacement,baseCategory){
+  if(!g?.round?.review)return;
+  const same=(w,c,target)=>target&&typeof w==='string'&&WordLibrary.key(w)===WordLibrary.key(target[0])&&c===target[1];
+  let changed=false;
+  for(const row of g.round.review){
+    if(row.removalReportId!==r.id&&!same(row.word,row.category,[r.word,baseCategory])&&!same(row.currentWord??row.word,row.currentCategory??row.category,card))continue;
+    if(replacement){
+      row.removed=false;
+      if(row.word===replacement[0]&&row.category===replacement[1]){delete row.currentWord;delete row.currentCategory}
+      else{row.currentWord=replacement[0];row.currentCategory=replacement[1]}
+      delete row.removalReportId;delete row.removalPriorReport;delete row.removedCard;delete row.unknownRemovalFailed;
+    }else{
+      row.removed=true;row.removalReportId=r.id;row.removedCard=card??[row.currentWord??row.word,row.currentCategory??row.category];
+      delete row.removalPriorReport
+    }
+    changed=true
+  }
+  if(changed)persist()
+}
+async function removeReportWord(id){
+  const r=pendingReports().find(x=>x.id===id);
+  if(!r||r.kind==='bug')throw Error('Ordet finns inte i rapportlistan.');
+  if(r.localApplied&&!r.localWord)return r.word+' är redan borttaget. Återställ om du vill ha tillbaka det.';
+  const {card,inferred}=reportLocalCard(r);
+  if(inferred&&!confirm('Det äldre förslaget saknar exakt lokal koppling. Ta bort '+card[0]+' ur ordlistan?'))return '';
+  const category=reportOriginalCategory(r,card,inferred);
+  const unknown=r.action==='unknown'||r.unknownRemoved;
+  const updated={...r,category,action:'remove',ready:false,replacement:null,replacementCategory:null,localApplied:true,localWord:null,localCategory:null,unknownRemoved:!!unknown,unknownRemovalFailed:false,updatedAt:Date.now()};
+  const original=pendingReports();
+  if(!storeReportList(original.map(x=>x.id===id?updated:x)))throw Error('Rapporten kunde inte sparas. Ordet är kvar.');
+  try{if(card)await WordLibrary.remove(...card);words=WordLibrary.words()}
+  catch(error){storeReportList(original);throw error}
+  syncReportRound(r,card,null,category);
+  return r.word+' är borttaget ur ordlistan. Rapporten ligger kvar.';
+}
+function reportIsRemoved(r){return r.kind!=='bug'&&(r.unknownRemoved||(r.action==='remove'&&(r.localApplied&&!r.localWord||!WordLibrary.cards().some(([w,c])=>WordLibrary.key(w)===WordLibrary.key(r.word)&&(r.category==null||r.category===c)))))}
+function openReportMail(url,host){
+  const link=document.createElement('a');link.href=url;link.hidden=true;host.appendChild(link);link.click();link.remove()
+}
 function renderReportQueue(){
   app.innerHTML='<section class="panel report-queue report-page" aria-label="Rapportlista/okända ord"></section>';
   const d=app.firstElementChild,storeList=storeReportList;
-  let selected=new Set(),tab='pending',sortMode='added',restoreNotice='',restoreRunning=false;
+  let selected=reportSelected,tab='pending',sortMode='added',restoreNotice='',restoreRunning=false;
   function tabs(pending,sent){return '<div class="report-tabs"><button data-tab="pending" aria-pressed="'+(tab==='pending')+'">Ej rapporterade ('+pending+')</button><button data-tab="sent" aria-pressed="'+(tab==='sent')+'">Skickade ('+sent+')</button></div>'}
-  function bindTabs(){d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;selected.clear();draw()})}
+  function bindTabs(){d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw()})}
   function draw(){
     const stored=pendingReports();
-    const rows=stored.map((r,i)=>({r,i})).sort((a,b)=>sortMode==='changed'?((Number(b.r.updatedAt)||0)-(Number(a.r.updatedAt)||0)||b.i-a.i):b.i-a.i).map(x=>x.r),ready=rows.filter(readyReport),archive=sentReports();
+    const rows=stored.map((r,i)=>({r,i})).sort((a,b)=>sortMode==='changed'?((Number(b.r.updatedAt)||0)-(Number(a.r.updatedAt)||0)||b.i-a.i):b.i-a.i).map(x=>x.r),archive=sentReports();
     if(tab==='sent'){
       d.innerHTML='<div class="stack"><h1>Rapportlista/okända ord</h1>'+tabs(rows.length,archive.length)+'<p class="muted">Rapporter som du markerat som skickade.</p><div data-sent-list></div><button data-close>Tillbaka</button></div>';
       const list=d.querySelector('[data-sent-list]');
@@ -719,153 +781,106 @@ function renderReportQueue(){
       }).join(''):'<p>Inga skickade rapporter ännu.</p>';
       bindTabs();d.querySelector('[data-close]').onclick=()=>goBack('settings');installBackArrow();return
     }
-    selected=new Set([...selected].filter(id=>rows.some(r=>r.id===id)));
-    d.innerHTML='<div class="stack"><h1>Rapportlista/okända ord</h1>'+tabs(rows.length,archive.length)+'<div class="report-send"><button data-draft class="green">Skicka '+ready.length+' '+(ready.length===1?'rapport':'rapporter')+'</button><button data-clear>Markera som skickade</button></div><p data-hint class="muted"></p><textarea data-body readonly rows="6" aria-label="Samlad rapport" hidden></textarea><p class="muted">Redigera förslag, markera ord och välj åtgärd. Återställ lägger tillbaka originalordet och tar bort förslaget. Ta bort tar bara bort rapporten.</p><p data-restore-notice role="status" hidden></p><label class="report-sort">Sortera<select data-sort><option value="added">Senast tillagda</option><option value="changed">Senast ändrade</option></select></label><div data-list></div><div data-selection hidden><label><span data-n></span><select data-action><option value="">Välj åtgärd</option><option value="edit">Granska / redigera rapport</option><option value="rename">Föreslå namnändring</option><option value="report">Rapportera</option><option value="delete-report">Ta bort ord och rapportera</option><option value="delete">Ta bort ord utan rapport</option><option value="discard">Behåll ord / ta bort från listan</option></select></label><button data-apply class="green" disabled>Utför</button><button data-report-changes class="green" hidden>Rapportera ändringar</button></div><button data-close>Tillbaka</button></div>';
+    for(const id of selected)if(!rows.some(r=>r.id===id))selected.delete(id);
+    d.innerHTML='<div class="stack"><h1>Rapportlista/okända ord</h1>'+tabs(rows.length,archive.length)+'<div class="report-send"><button data-draft class="green">Skicka</button><button data-clear>Markera som skickade</button></div><p data-hint class="muted"></p><div data-long hidden><label>Samlad rapport<textarea data-body readonly rows="6" aria-label="Samlad rapport"></textarea></label><div class="report-send"><button data-copy>Kopiera rapporttext</button><button data-open-mail>Öppna mejlutkast</button></div></div><p class="muted">Röd knapp visar vad du har ändrat lokalt. Återställ tar tillbaka originalet och tar bort rapportposten.</p><p data-restore-notice role="status" hidden></p><label class="report-sort">Sortera<select data-sort><option value="added">Senast tillagda</option><option value="changed">Senast ändrade</option></select></label><div data-list></div><button data-close>Tillbaka</button></div>';
     bindTabs();
     const sort=d.querySelector('[data-sort]');sort.value=sortMode;sort.onchange=()=>{sortMode=sort.value;draw()};
-    const list=d.querySelector('[data-list]'),body=d.querySelector('[data-body]'),draft=d.querySelector('[data-draft]'),clear=d.querySelector('[data-clear]'),hint=d.querySelector('[data-hint]'), controls=d.querySelector('[data-selection]'),action=d.querySelector('[data-action]'),apply=d.querySelector('[data-apply]');
-    body.value=reportText(ready);list.className='list';const notice=d.querySelector('[data-restore-notice]');notice.textContent=restoreNotice;notice.hidden=!restoreNotice;
+    const list=d.querySelector('[data-list]'),body=d.querySelector('[data-body]'),draft=d.querySelector('[data-draft]'),clear=d.querySelector('[data-clear]'),hint=d.querySelector('[data-hint]'),long=d.querySelector('[data-long]');
+    list.className='list';const notice=d.querySelector('[data-restore-notice]');notice.textContent=restoreNotice;notice.hidden=!restoreNotice;
     list.innerHTML=rows.length?rows.map((r,i)=>{
-      const renamed=r.action==='change'&&!!r.replacement;
+      const removed=reportIsRemoved(r),renamed=!removed&&r.action==='change'&&!!r.replacement;
       const title=r.kind==='bug'?'Felrapport':renamed?r.replacement:r.unknownRemoved&&r.unknownPlayedWord?r.unknownPlayedWord:r.word;
-      const subtitle=r.kind==='bug'?r.description:r.action==='unknown'?(r.unknownRemoved?'Okänt ord borttaget':r.unknownRemovalFailed?'Okänt ord – kunde inte tas bort':'Okänt ord – ej granskat'):r.action==='remove'?(r.unknownRemoved?'Okänt ord borttaget'+(readyReport(r)?' · Klar att skicka':''):(readyReport(r)?'Rapport: ta bort':'Förslag: ta bort')):renamed?'Original: '+r.word+(r.category&&r.category!==r.replacementCategory?' · '+r.category:''):(readyReport(r)?'Rapport: granska':'Förslag: granska');
+      const subtitle=r.kind==='bug'?r.description:removed?(r.unknownRemoved?'Okänt ord borttaget':'Borttaget ur ordlistan'):renamed?'Original: '+r.word+(r.category&&r.category!==r.replacementCategory?' · '+r.category:''):r.action==='unknown'?'Okänt ord – ej granskat':r.action==='remove'?'Förslag: ta bort':'Förslag: granska';
       const category=renamed?r.replacementCategory||r.category:r.category;
-      return '<div class="entry report-entry"><label><input type="checkbox" data-select="'+i+'" '+(selected.has(r.id)?'checked':'')+' aria-label="'+esc(title)+'"><span><b>'+esc(title)+'</b><small>'+esc(subtitle)+'</small>'+(renamed?'<small class="muted">'+(readyReport(r)?'Klar att skicka':'Ej rapporterad')+'</small>':'')+(category?'<small class="muted">'+esc(category)+'</small>':'')+'</span></label><div class="report-row-actions"><button data-edit="'+i+'">Redigera</button><button data-row-remove="'+i+'">Ta bort</button>'+(canRestoreReport(r)?'<button data-row-restore="'+i+'">Återställ</button>':'')+'</div></div>'
+      return '<div class="entry report-entry"><label><input type="checkbox" data-select="'+i+'" '+(selected.has(r.id)?'checked':'')+' aria-label="'+esc(title)+'"><span><b>'+esc(title)+'</b><small>'+esc(subtitle)+'</small>'+(category?'<small class="muted">'+esc(category)+'</small>':'')+'</span></label><div class="report-row-actions"><button '+(renamed?'class="red" aria-pressed="true" ':'')+'data-edit="'+i+'">Redigera</button>'+(r.kind==='bug'?'<button data-legacy-discard="'+i+'">Ta bort rapport</button>':'<button '+(removed?'class="red" aria-pressed="true" ':'')+'data-row-remove="'+i+'">Ta bort</button><button data-row-restore="'+i+'">Återställ</button>')+'</div></div>'
     }).join(''):'<p>Inga sparade rapporter.</p>';
     function sync(){
-      const picked=rows.filter(r=>selected.has(r.id)),n=picked.length,wordsOnly=n&&picked.every(r=>r.kind!=='bug');
-      controls.hidden=!n;controls.querySelector('[data-n]').textContent='Åtgärd för '+n+' markerade';
-      for(const opt of action.options){
-        opt.disabled=opt.value==='edit'?n!==1:opt.value==='rename'?n!==1||!wordsOnly:['delete','delete-report','report'].includes(opt.value)?!wordsOnly:false
-      }
-      if(action.selectedOptions[0]?.disabled)action.value='';
-      apply.disabled=!n||!action.value;
-      d.querySelector('[data-report-changes]').hidden=!n||!picked.every(r=>r.action==='change'&&r.ready===false);
+      const n=rows.filter(r=>selected.has(r.id)).length,batch=reportDraft();
+      draft.disabled=!n||restoreRunning;draft.textContent='Skicka '+n+' '+(n===1?'rapport':'rapporter');
+      clear.disabled=!batch.length||restoreRunning;clear.textContent='Markera som skickade'+(batch.length?' ('+batch.length+')':'');
+      hint.textContent=batch.length?'Mejlutkast med '+batch.length+' rapporter öppnat. När du skickat mejlet, tryck på Markera som skickade.':'Kryssa i orden du vill rapportera och tryck på Skicka. Markera som skickade först när mejlet är skickat.';
+      long.hidden=true;
     }
     list.querySelectorAll('[data-select]').forEach(b=>b.onchange=()=>{const id=rows[Number(b.dataset.select)].id;b.checked?selected.add(id):selected.delete(id);sync()});
-    action.onchange=sync;
-    list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>beginReportEdit(rows[Number(b.dataset.edit)]));
-    list.querySelectorAll('[data-row-remove]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.rowRemove)];if(confirm('Ta bort posten från rapportlistan? Din ordlista påverkas inte.')&&storeList(pendingReports().filter(x=>x.id!==r.id))){selected.delete(r.id);draw()}});
-    list.querySelectorAll('[data-row-restore]').forEach(b=>b.onclick=async()=>{
+    list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{if(!restoreRunning)beginReportEdit(rows[Number(b.dataset.edit)])});
+    list.querySelectorAll('[data-legacy-discard]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.legacyDiscard)];if(confirm('Ta bort den äldre felrapporten?')&&storeList(pendingReports().filter(x=>x.id!==r.id))){selected.delete(r.id);draw()}});
+    list.querySelectorAll('[data-row-remove],[data-row-restore]').forEach(b=>b.onclick=async()=>{
       if(restoreRunning)return;
-      const r=rows[Number(b.dataset.rowRestore)];restoreRunning=true;b.disabled=true;
-      try{restoreNotice=await restoreReportOriginal(r.id);selected.delete(r.id)}
+      const restoring=b.hasAttribute('data-row-restore'),r=rows[Number(restoring?b.dataset.rowRestore:b.dataset.rowRemove)];
+      restoreRunning=true;b.disabled=true;sync();
+      try{restoreNotice=restoring?await restoreReportOriginal(r.id):await removeReportWord(r.id);if(restoring)selected.delete(r.id)}
       catch(error){restoreNotice=error.message}
       finally{restoreRunning=false;if(view==='reports'&&d.isConnected)draw()}
     });
-    d.querySelector('[data-report-changes]').onclick=()=>{if(storeList(pendingReports().map(r=>selected.has(r.id)&&r.action==='change'&&r.ready===false?{...r,ready:true}:r))){selected.clear();draw()}};
-    apply.onclick=async()=>{
-      const picked=pendingReports().filter(r=>selected.has(r.id)),operation=action.value;
-      if(!picked.length)return;
-      if((operation==='edit'||operation==='rename')&&picked.length===1){beginReportEdit(picked[0],operation==='rename');return}
-      if(operation==='discard'){
-        if(!confirm('Ta bort '+picked.length+' poster från rapportlistan? Ordlistan ändras inte.'))return;
-        if(storeList(pendingReports().filter(r=>!selected.has(r.id)))){selected.clear();draw()}return
-      }
-      if(picked.some(r=>r.kind==='bug'))return;
-      if(operation==='report'){
-        if(storeList(pendingReports().map(r=>selected.has(r.id)?{...r,action:r.action==='unknown'?(r.unknownRemoved?'remove':'review'):r.action,ready:true}:r))){selected.clear();draw()}return
-      }
-      if(operation!=='delete'&&operation!=='delete-report')return;
-      const targets=[];
-      for(const r of picked){
-        const targetWord=r.localApplied?r.localWord:r.word,targetCategory=r.localApplied?r.localCategory:r.category;
-        if(!targetWord)continue;
-        const copies=WordLibrary.cards().filter(([w,c])=>WordLibrary.key(w)===WordLibrary.key(targetWord)&&(targetCategory==null||targetCategory===c));
-        if(copies.length>1){alert('Ordet '+r.word+' finns i flera kategorier. Ta bort rätt variant från ordlistan först.');return}
-        if(copies.length)targets.push(copies[0])
-      }
-      const report=operation==='delete-report';
-      if(!confirm('Ta bort '+targets.length+' ord ur din egen ordlista'+(report?' och spara '+picked.length+' borttagningsrapporter?':' utan att rapportera?')+' Spelpoängen påverkas inte.'))return;
-      apply.disabled=true;
-      const original=pendingReports();
-      const next=report?original.map(r=>selected.has(r.id)?{...r,action:'remove',ready:true,replacement:null,replacementCategory:null,localApplied:true,localWord:null,localCategory:null,updatedAt:Date.now()}:r):original.filter(r=>!selected.has(r.id));
-      if(!storeList(next)){sync();return}
-      try{await WordLibrary.removeMany(targets);words=WordLibrary.words();selected.clear();draw()}
-      catch(error){storeList(original);alert('Ordlistan kunde inte ändras: '+error.message);sync()}
-    };
-    sync();
-    draft.disabled=clear.disabled=!ready.length;
-    hint.textContent='Skicka öppnar ett mejlutkast. När du har skickat mejlet, tryck på Markera som skickade för att flytta rapporterna till Skickade.'+(ready.length?'':' Okända ord skickas inte förrän du valt att rapportera dem.');
+    function prepareMail(picked,base,longBody=false){
+      const previous=reportDraft();
+      if(previous.length&&JSON.stringify(previous)!==JSON.stringify(picked)&&!confirm('Ett tidigare mejlutkast väntar på bekräftelse. Öppna ett nytt? De tidigare rapporterna ligger kvar om du inte redan markerat dem som skickade.'))return false;
+      try{save(reportDraftKey,picked)}catch{restoreNotice='Mejlutkastet kunde inte sparas. Försök igen.';draw();return false}
+      openReportMail(longBody?base:base+'&body='+encodeURIComponent(reportText(picked)),d);sync();return true
+    }
     draft.onclick=()=>{
-      const subject='Synonymspelet – '+ready.length+' rapporter';
-      const url='mailto:eriksson1313@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body.value);
-      if(url.length>1900){
-        body.hidden=false;body.focus();body.select();
-        hint.textContent='Rapporten är lång. Kopiera texten och klistra in den i mejlet. När du har skickat mejlet, tryck på Markera som skickade för att flytta rapporterna till Skickade.';
-        const copy=document.createElement('button');copy.textContent='Kopiera rapporttext';
-        copy.onclick=async()=>{try{await navigator.clipboard.writeText(body.value);copy.textContent='Kopierat'}catch{body.focus();body.select()}};
-        draft.before(copy);draft.onclick=()=>{location.href='mailto:eriksson1313@gmail.com?subject='+encodeURIComponent(subject)};draft.textContent='Öppna mejlutkast';
-      }else location.href=url;
+      const picked=pendingReports().filter(r=>selected.has(r.id));if(!picked.length)return;
+      const subject='Synonymspelet – '+picked.length+' rapporter',base='mailto:eriksson1313@gmail.com?subject='+encodeURIComponent(subject),report=reportText(picked);
+      if((base+'&body='+encodeURIComponent(report)).length>1900){
+        body.value=report;long.hidden=false;hint.textContent='Rapporten är lång. Kopiera texten och klistra in den i mejlutkastet.';
+        d.querySelector('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(body.value);hint.textContent='Texten är kopierad. Öppna mejlutkastet och klistra in den.'}catch{body.focus();body.select();hint.textContent='Kopiera den markerade texten, öppna mejlutkastet och klistra in den.'}};
+        d.querySelector('[data-open-mail]').onclick=()=>prepareMail(picked,base,true);
+      }else prepareMail(picked,base)
     };
     clear.onclick=()=>{
-      if(!confirm('Har du skickat rapportmejlet? Rapporterna som var klara för utskick flyttas till Skickade. Ogranskade ord ligger kvar.'))return;
-      if(archiveSentReports(ready)){selected.clear();draw()}
+      const batch=reportDraft();if(!batch.length)return;
+      if(!confirm('Har du skickat mejlet med '+batch.length+' rapporter? Bara posterna i det mejlutkastet markeras som skickade.'))return;
+      if(archiveSentReports(batch)){for(const r of batch)selected.delete(r.id);restoreNotice='Rapporterna är markerade som skickade.';draw()}
     };
-    d.querySelector('[data-close]').onclick=()=>goBack('settings');installBackArrow();
+    sync();d.querySelector('[data-close]').onclick=()=>goBack('settings');installBackArrow();
   }
   draw();
 }
 function renderReportEdit(){
-    app.innerHTML='<section class="panel report-queue report-page"></section>';
-    const d=app.firstElementChild,r=pendingReports().find(x=>x.id===reportEditSelection?.id),rename=reportEditSelection?.rename,storeList=storeReportList;
-    const fields=' autocomplete="off" autocorrect="off" spellcheck="false" writingsuggestions="false"';
-    if(!r){d.innerHTML='<h1>Granska rapport</h1><p>Rapporten finns inte längre.</p><button data-back>Tillbaka</button>';d.querySelector('[data-back]').onclick=()=>goBack('reports');return}
-
-    const bug=r.kind==='bug';
-    d.innerHTML='<form class="stack"><h1>Granska rapport</h1><p data-title></p>'+
-      (bug?'<label>Beskrivning<textarea name="description" rows="3" required maxlength="1000"'+fields+'></textarea></label><label>Vad hände?<textarea name="steps" rows="2" maxlength="1000"'+fields+'></textarea></label>':
-      '<label>Åtgärd<select name="action"><option value="unknown">Vänta med rapporten (okänt ord)</option><option value="review">Rapportera för granskning</option><option value="change">Ändra namn eller kategori</option><option value="remove">Ta bort ord</option></select></label><div data-replace class="stack"><label>Nytt ord<input name="replacement"'+fields+' autocapitalize="off"></label><label>Ny kategori<select name="replacementCategory"></select></label></div><label>Kommentar<textarea name="reason" rows="2" maxlength="1000"'+fields+'></textarea></label>')+
-      '<small class="muted">'+(bug?'Rapporten sparas för senare utskick.':'Namn- och kategoriändringar samt borttagning gäller även din lokala ordlista. Originalet sparas i rapporten.')+'</small><p data-error role="alert" hidden></p><button class="green" type="submit">'+(bug?'Spara rapport':'Spara förslag')+'</button><button type="button" data-cancel>Avbryt</button><button type="button" class="red" data-remove>Ta bort från rapportlistan</button></form>';
-    const f=d.querySelector('form'),e=f.elements;
-    d.querySelector('[data-title]').textContent=bug?'Felrapport':r.word+(r.category?' · '+r.category:'');
-    if(bug){e.description.value=r.description||'';e.steps.value=r.steps||''}
-    else{
-      e.action.value=rename?'change':r.action||'review';e.replacement.value=r.replacement||r.word;e.reason.value=r.reason||'';
-      const cs=[...new Set([...WordLibrary.categories(),r.replacementCategory,r.category].filter(Boolean))];
-      e.replacementCategory.replaceChildren(...cs.map(c=>new Option(c,c)));
-      e.replacementCategory.value=r.replacementCategory||r.category||cs[0]||'';
-      const toggle=()=>{const show=e.action.value==='change';d.querySelector('[data-replace]').hidden=!show;e.replacement.required=show;e.replacementCategory.required=show};e.action.onchange=toggle;toggle()
-    }
-    f.onsubmit=async ev=>{
-      ev.preventDefault();
-      const submit=f.querySelector('[type=submit]'),err=f.querySelector('[data-error]');
-      if(submit.disabled)return;
-      if(bug&&!e.description.value.trim()){e.description.focus();return}
-      if(!bug&&e.action.value==='change'&&!e.replacement.value.trim()){e.replacement.focus();return}
-      const updated=bug?{...r,description:e.description.value.trim(),steps:e.steps.value.trim()}:{...r,action:e.action.value,ready:false,replacement:e.action.value==='change'?e.replacement.value.trim():null,replacementCategory:e.action.value==='change'?e.replacementCategory.value:null,reason:e.reason.value.trim()};
-      const contentChanged=(bug?['description','steps']:['action','replacement','replacementCategory','reason']).some(k=>(updated[k]??'')!==(r[k]??''));
-      if(contentChanged)updated.updatedAt=Date.now();else if(!bug){if(r.ready===undefined)delete updated.ready;else updated.ready=r.ready}
-      err.hidden=true;submit.disabled=true;
-      try{
-        if(!bug&&['change','remove'].includes(updated.action)){
-          const targetWord=r.localApplied?r.localWord:r.word,targetCategory=r.localApplied?r.localCategory:r.category;
-          const matches=(w,c)=>w?WordLibrary.cards().filter(([x,y])=>WordLibrary.key(x)===WordLibrary.key(w)&&(c==null||c===y)):[];
-          let cards=matches(targetWord,targetCategory),inferred=false;
-          if(!cards.length&&!r.localApplied&&r.action==='change'&&r.replacement&&r.replacementCategory){cards=matches(r.replacement,r.replacementCategory);inferred=!!cards.length}
-          if(cards.length>1)throw Error('Ordet finns i flera kategorier. Redigera rätt variant från Ordlista först.');
-          const card=cards[0]||null;
-          if(updated.action==='change'){
-            const unchanged=card&&card[0]===updated.replacement&&card[1]===updated.replacementCategory;
-            if(inferred&&!unchanged&&!confirm('Originalordet finns inte längre. Ändra det befintliga ordet '+card[0]+'?'))return;
-            if(!card&&!confirm('Ordet finns inte längre i din ordlista. Lägg tillbaka det som '+updated.replacement+'?'))return;
-            if(!unchanged)await WordLibrary.saveCard(card,updated.replacement,updated.replacementCategory);
-            const used=usedIds();if((card&&used.has(WordLibrary.key(card[0])))||used.has(WordLibrary.key(r.word))){used.add(WordLibrary.key(updated.replacement));save('usedWords',[...used])}
-            updated.localApplied=true;updated.localWord=updated.replacement;updated.localCategory=updated.replacementCategory;
-          }else{
-            if(card&&!confirm('Ta bort '+card[0]+' ur din lokala ordlista? Ett oskickat förslag sparas.'))return;
-            if(card)await WordLibrary.remove(...card);
-            updated.localApplied=true;updated.localWord=null;updated.localCategory=null;
-          }
-          words=WordLibrary.words()
-        }
-        if(storeList(pendingReports().map(x=>x.id===r.id?updated:x)))goBack('reports')
-      }catch(error){err.textContent=error.message;err.hidden=false}
-      finally{submit.disabled=false}
-    };
-    d.querySelector('[data-cancel]').onclick=()=>goBack('reports');
-    d.querySelector('[data-remove]').onclick=()=>{if(confirm('Ta bort rapporten? Din ordlista påverkas inte.')&&storeList(pendingReports().filter(x=>x.id!==r.id)))goBack('reports')};
+  app.innerHTML='<section class="panel report-queue report-page"></section>';
+  const d=app.firstElementChild,r=pendingReports().find(x=>x.id===reportEditSelection?.id);
+  const fields=' autocomplete="off" autocorrect="off" spellcheck="false" writingsuggestions="false"';
+  if(!r){d.innerHTML='<h1>Redigera rapport</h1><p>Rapporten finns inte längre.</p><button data-back>Tillbaka</button>';d.querySelector('[data-back]').onclick=()=>goBack('reports');return}
+  const bug=r.kind==='bug';
+  d.innerHTML='<form class="stack"><h1>Redigera rapport</h1><p data-title></p>'+
+    (bug?'<label>Beskrivning<textarea name="description" rows="3" required maxlength="1000"'+fields+'></textarea></label><label>Vad hände?<textarea name="steps" rows="2" maxlength="1000"'+fields+'></textarea></label>':
+    '<label>Ord<input name="replacement" required'+fields+' autocapitalize="off"></label><label>Kategori<select name="replacementCategory" required></select></label><label>Kommentar (valfritt)<textarea name="reason" rows="2" maxlength="1000"'+fields+'></textarea></label>')+
+    '<small class="muted">'+(bug?'Rapporten sparas för senare utskick.':'Spara ändrar även din lokala ordlista. Om ordet har tagits bort läggs det tillbaka. Originalet sparas i rapporten.')+'</small><p data-error role="alert" hidden></p><button class="green" type="submit">Spara</button><button type="button" data-cancel>Avbryt</button></form>';
+  const f=d.querySelector('form'),e=f.elements;
+  d.querySelector('[data-title]').textContent=bug?'Felrapport':'Original: '+r.word+(r.category?' · '+r.category:'');
+  if(bug){e.description.value=r.description||'';e.steps.value=r.steps||''}
+  else{
+    e.replacement.value=r.localWord||r.replacement||r.word;e.reason.value=r.reason||'';
+    const cs=[...new Set([...WordLibrary.categories(),r.localCategory,r.replacementCategory,r.category].filter(Boolean))];
+    e.replacementCategory.replaceChildren(new Option('Välj kategori',''),...cs.map(c=>new Option(c,c)));
+    e.replacementCategory.value=r.localCategory||r.replacementCategory||r.category||reportOriginalCategory(r,null,false)||'';
   }
+  f.onsubmit=async ev=>{
+    ev.preventDefault();const submit=f.querySelector('[type=submit]'),err=f.querySelector('[data-error]');
+    if(submit.disabled)return;
+    if(bug&&!e.description.value.trim()){e.description.focus();return}
+    if(!bug&&(!e.replacement.value.trim()||!e.replacementCategory.value)){e.replacement.focus();return}
+    err.hidden=true;submit.disabled=true;
+    try{
+      let updated;
+      if(bug)updated={...r,description:e.description.value.trim(),steps:e.steps.value.trim(),updatedAt:Date.now()};
+      else{
+        const {card,inferred}=reportLocalCard(r),name=e.replacement.value.trim(),category=e.replacementCategory.value,originalCategory=reportOriginalCategory(r,card,inferred);
+        const unchanged=card&&card[0]===name&&card[1]===category;
+        if(inferred&&!unchanged&&!confirm('Originalordet finns inte längre. Ändra det befintliga ordet '+card[0]+'?'))return;
+        if(!unchanged)await WordLibrary.saveCard(card,name,category);
+        const changed=name!==r.word||category!==originalCategory;
+        updated={...r,category:originalCategory,action:changed?'change':'review',ready:false,replacement:changed?name:null,replacementCategory:changed?category:null,reason:e.reason.value.trim(),localApplied:true,localWord:name,localCategory:category,unknownRemoved:false,unknownRemovalFailed:false,updatedAt:Date.now()};
+        const used=usedIds();if((card&&used.has(WordLibrary.key(card[0])))||used.has(WordLibrary.key(r.word))){used.add(WordLibrary.key(name));save('usedWords',[...used])}
+        words=WordLibrary.words();syncReportRound(r,card,[name,category],originalCategory)
+      }
+      if(storeReportList(pendingReports().map(x=>x.id===r.id?updated:x)))goBack('reports')
+      else throw Error('Rapporten kunde inte sparas.')
+    }catch(error){err.textContent=error.message;err.hidden=false}
+    finally{submit.disabled=false}
+  };
+  d.querySelector('[data-cancel]').onclick=()=>goBack('reports');
+}
 let backupNotice='',restoreCandidate=null,restoreBusy=false;
 function backupMenu(){backupNotice='';restoreCandidate=null;show('backup');window.scrollTo(0,0)}
 function renderBackup(){
@@ -1009,7 +1024,7 @@ function aboutGame(){
   document.body.appendChild(d);openAppDialog(d);
 }
 function updateHistory(){
-  infoDialog('<h2>Uppdateringslogg</h2><h3>Version 1.1.13</h3><ul><li>Ordminnet börjar om kategori för kategori, så även sent i ordlistan varierar kategorierna.</li></ul><hr><h3>Version 1.1.12</h3><ul><li>Säkerhetskopiering och återställning anpassas till skärmens höjd så knapparna ryms även på liggande surfplatta. Återställ i rapportlistan fungerar även för äldre okända ord. Tillbaka-pil uppe till vänster på alla undersidor utanför spelet. Nytt spel har två kolumner på liggande surfplatta.</li></ul><hr><h3>Version 1.1.11</h3><ul><li>Förklarar hur utskick av rapporter och Markera som skickade fungerar. Återställ i rapportlistan återlägger originalordet och kategorin och tar bort det oskickade förslaget. Felrapporter om spelet öppnar ett mejlutkast direkt i stället för att sparas i rapportlistan.</li></ul><hr><h3>Version 1.1.10</h3><ul><li>Säkerhetskopiering, återställning, felrapportering och rapportlistan har egna sidor i stället för popupfönster. Manuellt utskick tillåts även om ett spel finns sparat. Rapportlistan har vyerna Ej rapporterade och Skickade; skickade rapporter sparas i lokal historik. Ändringar och borttagningar direkt i ordlistan sparas som oskickade förslag. Redigering i rapportlistan uppdaterar också den lokala ordlistan. Senast tillagda förslag visas först; sortering efter senaste ändring kan väljas. Okänt ord tar bort spelkortet lokalt, ger noll poäng och sparar ett oskickat förslag. Det går att redigera ordet i omgångens resultat och lägga tillbaka den rättade versionen. Resultatvyn är kompakt och markerar ändrade och borttagna ord med röda knappar. Tryck igen på röd Ta bort för att återställa originalordet.</li></ul><hr><h3>Version 1.1.9</h3><ul><li>Textfälten begär tangentbord utan automatiska rättningar och skrivförslag.</li><li>Okända ord, ord- och felrapporter samlas i en redigerbar rapportlista. Markera flera ord för gemensam åtgärd. Redigera eller ta bort direkt efter omgången; rapportförslagen sparas till senare. Inga mejl öppnas medan spelet pågår.</li></ul><hr><h3>Version 1.1.8</h3><ul><li>Hela spelvyn ryms utan scrollning och Meny/Paus hålls synlig.</li><li>Mellan orden visas Byt plats. Tryck på ordytan efter platsbytet för att visa nästa ord.</li><li>Resultatet visar alla ord i omgången med poängutfall och möjlighet att redigera ordlistan direkt.</li><li>Ordrapporter sparas separat och kan skickas samlat efter spelet eller från Ordlista.</li></ul><hr><h3>Version 1.1.7</h3><ul><li>Sista ordet visas även när tiden har gått ut, fram till att omgångens resultat bekräftas.</li></ul><hr><h3>Version 1.1.6</h3><ul><li>Telefonens och surfplattans bakåtknapp går tillbaka inom spelet och stänger öppna dialogrutor.</li><li>Spara lag i Lag-menyn och välj dem när ett nytt spel startas.</li><li>Pågående spel kan fortsättas utan att poäng eller tid går förlorade vid navigering.</li></ul><hr><h3>Version 1.1.5</h3><ul><li>Spelräkning beskrivs med en kort integritetstext i Om spelet. Ingen spårningsidentifierare eller lagrad rapportkö används.</li></ul><hr><h3>Version 1.1.4</h3><ul><li>Om spelet samlar versionsinformation, uppdateringslogg och integritet. Spelräkningens frivilliga val flyttat dit.</li><li>Ordlista har flyttats till Inställningar. Uppdatering och hjälp finns direkt i ordlistan.</li></ul><hr><h3>Version 1.1.3</h3><ul><li>Ord som du själv tar bort kommer inte tillbaka när du kompletterar ordlistan.</li><li>Frivillig anonym räkning av avslutade spel.</li><li>Ta bort och rapportera ett spelord i samma steg.</li></ul><hr><h3>Version 1.1.2</h3><ul><li>Större appikon på Android, med mörkblå bakgrund hela vägen ut.</li></ul><hr><h3>Version 1.1.1</h3><ul><li>Ny appikon.</li></ul><hr><h3>Version 1.1.0</h3><p class="muted">15 december 2026</p><ul><li>Lagstatistik, inbördes möten och kategoristatistik.</li><li>Spelhistorik och säkerhetskopiering av statistik.</li><li>Ladda om-knapp vid versionsnumret.</li></ul><hr><h3>Version 1.0.2</h3><p class="muted">15 december 2026</p><ul><li>Uppdateringslogg under Inställningar.</li><li>Hjälpknapp vid Uppdatera ordlistan.</li></ul><hr><h3>Version 1.0.1</h3><p class="muted">15 december 2026</p><ul><li>Namngivna säkerhetskopior och återställning av ordlista, ordminne, lagnamn och spelinställningar.</li><li>Överföring mellan enheter och spelsällskap.</li><li>Komplettering tar även bort utgångna grundord.</li><li>Rapportering av spelord via e-post.</li><li>Uppdaterade hjälptexter.</li></ul><hr><h3>Version 1.0.0</h3><p class="muted">Första officiella versionen</p><ul><li>Klassiskt spel, kategorispel och Egna ord.</li><li>Poängspel och tidsspel för 2–6 lag.</li><li>Barnanpassning och barnlag.</li><li>Ordminne, ordlistehantering och TXT-import/export.</li><li>Offlinefunktion och felrapportering.</li></ul>');
+  infoDialog('<h2>Uppdateringslogg</h2><h3>Version 1.1.14</h3><ul><li>Rapportlistan har förenklats. Redigera och Ta bort ändrar den lokala ordlistan och markeras röda. Kryssa i orden och skicka direkt. Markera som skickade flyttar endast rapporterna i det öppnade mejlutkastet.</li></ul><hr><h3>Version 1.1.13</h3><ul><li>Ordminnet börjar om kategori för kategori, så även sent i ordlistan varierar kategorierna.</li></ul><hr><h3>Version 1.1.12</h3><ul><li>Säkerhetskopiering och återställning anpassas till skärmens höjd så knapparna ryms även på liggande surfplatta. Återställ i rapportlistan fungerar även för äldre okända ord. Tillbaka-pil uppe till vänster på alla undersidor utanför spelet. Nytt spel har två kolumner på liggande surfplatta.</li></ul><hr><h3>Version 1.1.11</h3><ul><li>Förklarar hur utskick av rapporter och Markera som skickade fungerar. Återställ i rapportlistan återlägger originalordet och kategorin och tar bort det oskickade förslaget. Felrapporter om spelet öppnar ett mejlutkast direkt i stället för att sparas i rapportlistan.</li></ul><hr><h3>Version 1.1.10</h3><ul><li>Säkerhetskopiering, återställning, felrapportering och rapportlistan har egna sidor i stället för popupfönster. Manuellt utskick tillåts även om ett spel finns sparat. Rapportlistan har vyerna Ej rapporterade och Skickade; skickade rapporter sparas i lokal historik. Ändringar och borttagningar direkt i ordlistan sparas som oskickade förslag. Redigering i rapportlistan uppdaterar också den lokala ordlistan. Senast tillagda förslag visas först; sortering efter senaste ändring kan väljas. Okänt ord tar bort spelkortet lokalt, ger noll poäng och sparar ett oskickat förslag. Det går att redigera ordet i omgångens resultat och lägga tillbaka den rättade versionen. Resultatvyn är kompakt och markerar ändrade och borttagna ord med röda knappar. Tryck igen på röd Ta bort för att återställa originalordet.</li></ul><hr><h3>Version 1.1.9</h3><ul><li>Textfälten begär tangentbord utan automatiska rättningar och skrivförslag.</li><li>Okända ord, ord- och felrapporter samlas i en redigerbar rapportlista. Markera flera ord för gemensam åtgärd. Redigera eller ta bort direkt efter omgången; rapportförslagen sparas till senare. Inga mejl öppnas medan spelet pågår.</li></ul><hr><h3>Version 1.1.8</h3><ul><li>Hela spelvyn ryms utan scrollning och Meny/Paus hålls synlig.</li><li>Mellan orden visas Byt plats. Tryck på ordytan efter platsbytet för att visa nästa ord.</li><li>Resultatet visar alla ord i omgången med poängutfall och möjlighet att redigera ordlistan direkt.</li><li>Ordrapporter sparas separat och kan skickas samlat efter spelet eller från Ordlista.</li></ul><hr><h3>Version 1.1.7</h3><ul><li>Sista ordet visas även när tiden har gått ut, fram till att omgångens resultat bekräftas.</li></ul><hr><h3>Version 1.1.6</h3><ul><li>Telefonens och surfplattans bakåtknapp går tillbaka inom spelet och stänger öppna dialogrutor.</li><li>Spara lag i Lag-menyn och välj dem när ett nytt spel startas.</li><li>Pågående spel kan fortsättas utan att poäng eller tid går förlorade vid navigering.</li></ul><hr><h3>Version 1.1.5</h3><ul><li>Spelräkning beskrivs med en kort integritetstext i Om spelet. Ingen spårningsidentifierare eller lagrad rapportkö används.</li></ul><hr><h3>Version 1.1.4</h3><ul><li>Om spelet samlar versionsinformation, uppdateringslogg och integritet. Spelräkningens frivilliga val flyttat dit.</li><li>Ordlista har flyttats till Inställningar. Uppdatering och hjälp finns direkt i ordlistan.</li></ul><hr><h3>Version 1.1.3</h3><ul><li>Ord som du själv tar bort kommer inte tillbaka när du kompletterar ordlistan.</li><li>Frivillig anonym räkning av avslutade spel.</li><li>Ta bort och rapportera ett spelord i samma steg.</li></ul><hr><h3>Version 1.1.2</h3><ul><li>Större appikon på Android, med mörkblå bakgrund hela vägen ut.</li></ul><hr><h3>Version 1.1.1</h3><ul><li>Ny appikon.</li></ul><hr><h3>Version 1.1.0</h3><p class="muted">15 december 2026</p><ul><li>Lagstatistik, inbördes möten och kategoristatistik.</li><li>Spelhistorik och säkerhetskopiering av statistik.</li><li>Ladda om-knapp vid versionsnumret.</li></ul><hr><h3>Version 1.0.2</h3><p class="muted">15 december 2026</p><ul><li>Uppdateringslogg under Inställningar.</li><li>Hjälpknapp vid Uppdatera ordlistan.</li></ul><hr><h3>Version 1.0.1</h3><p class="muted">15 december 2026</p><ul><li>Namngivna säkerhetskopior och återställning av ordlista, ordminne, lagnamn och spelinställningar.</li><li>Överföring mellan enheter och spelsällskap.</li><li>Komplettering tar även bort utgångna grundord.</li><li>Rapportering av spelord via e-post.</li><li>Uppdaterade hjälptexter.</li></ul><hr><h3>Version 1.0.0</h3><p class="muted">Första officiella versionen</p><ul><li>Klassiskt spel, kategorispel och Egna ord.</li><li>Poängspel och tidsspel för 2–6 lag.</li><li>Barnanpassning och barnlag.</li><li>Ordminne, ordlistehantering och TXT-import/export.</li><li>Offlinefunktion och felrapportering.</li></ul>');
 }
 function openWordUpdate() {
   updateDialog.innerHTML = `<div class="stack"><h2>Uppdatera ordlistan</h2>
