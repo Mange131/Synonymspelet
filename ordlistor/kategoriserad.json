@@ -267,7 +267,6 @@
       "Skottland",
       "Spanien",
       "Stilla havet",
-      "Stonehenge",
       "Storbritannien",
       "Storsjön",
       "Svarta havet",
@@ -871,7 +870,7 @@
       "Raggmunk",
       "Ramlösa",
       "Rensa strömming",
-      "Rimmad torsk",
+      "Torsk",
       "Rimma fläsk",
       "Risotto",
       "Riva ost",
@@ -2141,7 +2140,6 @@
       "Rynka pannan",
       "Rätta munnen efter matsäcken",
       "Saknad vän",
-      "Samla tankarna",
       "Samvete",
       "Scenskräck",
       "Sinnesro",
@@ -2843,7 +2841,7 @@
     ],
     "Vuxenhumor": [
       "Afrodisiakum",
-      "Akut bajsnödig",
+      "Bajsnödig",
       "Dagen efter",
       "Avklädd",
       "Vänsterprassel",
@@ -3192,6 +3190,10 @@
     "Klättra klättervägg",
     "Knäppa fingrarna",
     "Vifta flaggor",
-    "Dålig tupé"
+    "Dålig tupé",
+    "Samla tankarna",
+    "Stonehenge",
+    "Rimmad torsk",
+    "Akut bajsnödig"
   ]
 }
